@@ -39,11 +39,4 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          local-dir: ./ 
-          # Exclude node_modules and git to prevent FTP timeout
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/node_modules/**
-          # -> Replace this with your target directory in cPanel (e.g. public_html/)
-          server-dir: ./ 
+          
