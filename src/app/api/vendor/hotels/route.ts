@@ -115,6 +115,18 @@ export async function POST(req: Request) {
       data: { approvalStatus: "PENDING", adminFeedback: null }
     });
 
+    // Notify admins
+    const admins = await prisma.user.findMany({ where: { role: "ADMIN" } });
+    if (admins.length > 0) {
+      await prisma.notification.createMany({
+        data: admins.map((admin: { id: string }) => ({
+          userId: admin.id,
+          title: "New Hotel Registered",
+          message: `Vendor ${vendor.businessName} has registered a new property: ${name}`
+        }))
+      });
+    }
+
     return NextResponse.json(newHotel, { status: 201 });
   } catch (error: any) {
     if (error.message === "Unauthorized" || error.message === "Forbidden") {

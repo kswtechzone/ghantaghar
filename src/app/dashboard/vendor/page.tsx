@@ -718,9 +718,9 @@ export default function VendorDashboard() {
                       <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "1rem" }}>
                         <input className="input" value={newHotelName} onChange={e=>setNewHotelName(e.target.value)} placeholder="Property Name"/>
                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
-                          <input className="input" value={newHotelCountry} onChange={e=>setNewHotelCountry(e.target.value)} placeholder="Country"/>
-                          <input className="input" value={newHotelDistrict} onChange={e=>setNewHotelDistrict(e.target.value)} placeholder="District/State"/>
-                          <input className="input" value={newHotelCity} onChange={e=>setNewHotelCity(e.target.value)} placeholder="City"/>
+                          <input className="input" value={newHotelCountry || ""} disabled placeholder="Country" style={{ cursor: "not-allowed", opacity: 0.7 }}/>
+                          <input className="input" value={newHotelDistrict || ""} disabled placeholder="District/State" style={{ cursor: "not-allowed", opacity: 0.7 }}/>
+                          <input className="input" value={newHotelCity || ""} disabled placeholder="City" style={{ cursor: "not-allowed", opacity: 0.7 }}/>
                           <input className="input" value={newHotelStreet} onChange={e=>setNewHotelStreet(e.target.value)} placeholder="Street Address"/>
                         </div>
                         <textarea className="input" value={newHotelDesc} onChange={e=>setNewHotelDesc(e.target.value)} placeholder="Description" rows={3}></textarea>
@@ -737,6 +737,10 @@ export default function VendorDashboard() {
                           <p style={{ marginTop: "1rem" }}>{hotels[0].description}</p>
                         </div>
                         <div style={{ display: "flex", gap: "0.5rem", flexDirection: "column", alignItems: "flex-end" }}>
+                          
+                          {/* Exposed Edit Property to everyone */}
+                          <button onClick={startEditProperty} className="btn btn-outline" style={{ padding: "0.25rem 0.5rem", fontSize: "0.75rem", width: "100%" }}>Edit Property</button>
+
                           {vendorProfile?.approvalStatus === "APPROVED" ? (
                              hotels[0].deletionRequest ? (
                                 <span style={{ padding: "0.25rem 0.5rem", fontSize: "0.75rem", backgroundColor: "var(--destructive)", color: "white", borderRadius: "var(--radius)" }}>
@@ -749,7 +753,6 @@ export default function VendorDashboard() {
                              )
                           ) : (
                             <>
-                              <button onClick={startEditProperty} className="btn btn-outline" style={{ padding: "0.25rem 0.5rem", fontSize: "0.75rem", width: "100%" }}>Edit Property</button>
                               <button onClick={() => handleDeleteHotel(hotels[0].id)} className="btn btn-outline" style={{ color: "var(--destructive)", borderColor: "var(--destructive)", padding: "0.25rem 0.5rem", fontSize: "0.75rem", width: "100%" }}>Delete Property</button>
                             </>
                           )}

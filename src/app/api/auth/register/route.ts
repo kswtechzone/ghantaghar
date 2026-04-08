@@ -43,6 +43,18 @@ export async function POST(req: Request) {
           approvalStatus: "PENDING",
         },
       });
+
+      // Trigger realtime notification to all admins
+      const admins = await prisma.user.findMany({ where: { role: "ADMIN" } });
+      if (admins.length > 0) {
+        await prisma.notification.createMany({
+          data: admins.map(admin => ({
+            userId: admin.id,
+            title: "New Vendor Registered",
+            message: `Vendor ${name} (${email}) has joined the platform and is awaiting approval.`
+          }))
+        });
+      }
     }
 
     const token = signToken({ userId: user.id, role: user.role });

@@ -30,8 +30,8 @@ export default function NotificationBell() {
   useEffect(() => {
     fetchNotifications();
     
-    // Simple polling every 30 seconds
-    const interval = setInterval(fetchNotifications, 30000);
+    // Rapid polling every 3 seconds for realtime without refresh
+    const interval = setInterval(fetchNotifications, 3000);
     return () => clearInterval(interval);
   }, []);
 

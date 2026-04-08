@@ -65,18 +65,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ success: true });
     }
 
-    // For other edits, prevent if approved
-    if (vendor.approvalStatus === "APPROVED") {
-      return NextResponse.json({ error: "Approved vendors cannot edit properties directly." }, { status: 403 });
-    }
+    // Removed approvalStatus block: Vendors can edit their names and streets at any time
 
-    // Process other fields (name, description, address, etc.)
-    const { name, country, district, city, street, description } = body;
+    // Process fields (name, description, street). Country, district, city are explicitly locked and read-only.
+    const { name, street, description } = body;
     const dataToUpdate: any = {};
     if (name) dataToUpdate.name = name;
-    if (country) dataToUpdate.country = country;
-    if (district) dataToUpdate.district = district;
-    if (city) dataToUpdate.city = city;
     if (street) dataToUpdate.street = street;
     if (description) dataToUpdate.description = description;
 

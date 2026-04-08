@@ -1,14 +1,7 @@
 import { PrismaClient } from "@prisma/client";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import Database from "better-sqlite3";
 import bcrypt from "bcrypt";
 
-const dbPath = process.env.DATABASE_URL?.startsWith("file:") 
-  ? process.env.DATABASE_URL.slice(5) 
-  : "./dev.db";
-
-const adapter = new PrismaBetterSqlite3({ url: dbPath });
-const prisma = new PrismaClient({ adapter });
+const prisma = new PrismaClient();
 
 async function main() {
   const passwordHash = await bcrypt.hash("admin123", 10);

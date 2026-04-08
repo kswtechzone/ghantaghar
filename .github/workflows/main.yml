@@ -25,21 +25,25 @@ jobs:
         # We provide the URL here to stop the 'Validation Error'
         run: npx prisma generate
         env:
-          DATABASE_URL: sanjay:Hourly1234@localhost:5432/hourlyplace
+          DATABASE_URL: postgresql://sanjay:Hourly1234@localhost:5432/hourlyplace
 
       - name: 🏗️ Build Project
         # We provide the URL here because Next.js checks types during build
         run: npm run build
         env:
-          DATABASE_URL: sanjay:Hourly1234@localhost:5432/hourlyplace
+          DATABASE_URL: postgresql://sanjay:Hourly1234@localhost:5432/hourlyplace
 
       - name: 📂 Sync files via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
-          server: ${{ secrets.FTP_server }}
-          username: ${{ secrets.FTP_Username }}
-          password: ${{ secrets.FTP_Ppassword }}
-          # Uploading the entire project for the Node.js Setup tool
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
           local-dir: ./ 
-          # Change this to your actual cPanel folder path
-         
+          # Exclude node_modules and git to prevent FTP timeout
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+          # -> Replace this with your target directory in cPanel (e.g. public_html/)
+          server-dir: ./ 
