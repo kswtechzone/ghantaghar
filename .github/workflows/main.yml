@@ -19,14 +19,16 @@ jobs:
           cache: 'npm'
 
       - name: 📦 Install dependencies
-        run: npm ci
+        run: npm install
 
       - name: 💎 Generate Prisma Client
+        # We provide the URL here to stop the 'Validation Error'
+        run: npx prisma generate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: npx prisma generate
 
       - name: 🏗️ Build Project
+        # We provide the URL here because Next.js checks types during build
         run: npm run build
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -36,13 +38,8 @@ jobs:
         with:
           server: ${{ secrets.FTP_server }}
           username: ${{ secrets.FTP_Username }}
-          password: ${{ secrets.FTP_password }}
-          # local-dir is '.' to upload the whole project (needed for Node apps)
-          # or use 'out/' if you are doing a static export
+          password: ${{ secrets.FTP_Ppassword }}
+          # Uploading the entire project for the Node.js Setup tool
           local-dir: ./ 
-          server-dir: /public_html/hourlyplace/ 
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/node_modules/**
-            .env
+          # Change this to your actual cPanel folder path
+         
