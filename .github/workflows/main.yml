@@ -25,13 +25,13 @@ jobs:
         # We provide the URL here to stop the 'Validation Error'
         run: npx prisma generate
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL: sanjay:Hourly1234@localhost:5432/hourlyplace
 
       - name: 🏗️ Build Project
         # We provide the URL here because Next.js checks types during build
         run: npm run build
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL: sanjay:Hourly1234@localhost:5432/hourlyplace
 
       - name: 📂 Sync files via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
