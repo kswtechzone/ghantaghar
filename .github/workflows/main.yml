@@ -22,9 +22,9 @@ jobs:
         run: npm ci
 
       - name: 💎 Generate Prisma Client
-        run: npx prisma generate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npx prisma generate
 
       - name: 🏗️ Build Project
         run: npm run build
