@@ -1,0 +1,242 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id            String         @id @default(uuid())
+  name          String
+  email         String         @unique
+  phone         String?
+  passwordHash  String
+  role          String         @default("USER") // USER, VENDOR, ADMIN
+  isVerified    Boolean        @default(false)
+  createdAt     DateTime       @default(now())
+
+  documents     UserDocument[]
+  vendorProfile Vendor?
+  bookings      Booking[]
+  reviews       Review[]
+  favorites     Favorite[]
+  notifications Notification[]
+  blogs         Blog[]
+}
+
+model UserDocument {
+  id                 String   @id @default(uuid())
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentType       String
+  documentUrl        String
+  verificationStatus String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  uploadedAt         DateTime @default(now())
+}
+
+model Vendor {
+  id             String   @id @default(uuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName   String
+  approvalStatus String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  adminFeedback  String?
+  createdAt      DateTime @default(now())
+
+  hotels         Hotel[]
+  blogs          Blog[]
+}
+
+model Hotel {
+  id          String   @id @default(uuid())
+  vendorId    String
+  vendor      Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  name        String
+  location    String   // Legacy placeholder field, keeping to prevent breaking old DB rows for now
+  country     String?
+  district    String?
+  city        String?
+  street      String?
+  zipCode     String?
+  coverImage  String?
+  registrationDoc String?
+  googleMapsLink  String?
+  description String
+  status      String   @default("PENDING") // PENDING, APPROVED, SUSPENDED
+  deletionRequest Boolean @default(false)
+  createdAt   DateTime @default(now())
+
+  rooms           Room[]
+  images          HotelImage[]
+  reviews         Review[]
+  favorites       Favorite[]
+  hotelAmenities  HotelAmenityMapping[]
+}
+
+model Room {
+  id          String   @id @default(uuid())
+  hotelId     String
+  hotel       Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  title       String
+  category    String   // STANDARD, ECONOMIC, PREMIUM
+  description String
+  createdAt   DateTime @default(now())
+
+  amenities   RoomAmenityMapping[]
+  pricing     RoomPricing?
+  images      RoomImage[]
+  bookings    Booking[]
+  reviews     Review[]
+}
+
+model RoomAmenity {
+  id    String @id @default(uuid())
+  name  String @unique // AC, TV, WiFi, Balcony, etc.
+
+  rooms RoomAmenityMapping[]
+}
+
+model RoomAmenityMapping {
+  id          String      @id @default(uuid())
+  roomId      String
+  room        Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  amenityId   String
+  amenity     RoomAmenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, amenityId])
+}
+
+model HotelAmenity {
+  id    String @id @default(uuid())
+  name  String @unique // Parking, Bar, 24/7 Desk, etc.
+
+  hotels HotelAmenityMapping[]
+}
+
+model HotelAmenityMapping {
+  id          String      @id @default(uuid())
+  hotelId     String
+  hotel       Hotel       @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  amenityId   String
+  amenity     HotelAmenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@unique([hotelId, amenityId])
+}
+
+model RoomPricing {
+  id         String @id @default(uuid())
+  roomId     String @unique
+  room       Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  price3hr   Float
+  price6hr   Float
+  price12hr  Float
+  price24hr  Float
+}
+
+model RoomImage {
+  id       String @id @default(uuid())
+  roomId   String
+  room     Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  imageUrl String
+}
+
+model HotelImage {
+  id       String @id @default(uuid())
+  hotelId  String
+  hotel    Hotel  @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  imageUrl String
+}
+
+model Booking {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roomId       String
+  room         Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  startTime    DateTime
+  durationType String   // 3hr, 6hr, 12hr, 24hr
+  totalPrice   Float
+  status       String   @default("PENDING") // PENDING, ACCEPTED, REJECTED, COMPLETED, CANCELLED
+  rejectionReason String?
+  createdAt    DateTime @default(now())
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hotelId   String
+  hotel     Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  roomId    String?
+  room      Room?    @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  rating    Int      // 1 to 5
+  comment   String?
+  createdAt DateTime @default(now())
+}
+
+model Favorite {
+  id      String @id @default(uuid())
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hotelId String
+  hotel   Hotel  @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, hotelId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model LocationCountry {
+  id        String             @id @default(uuid())
+  name      String             @unique
+  districts LocationDistrict[]
+}
+
+model LocationDistrict {
+  id        String           @id @default(uuid())
+  name      String
+  countryId String
+  country   LocationCountry  @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  cities    LocationCity[]
+
+  @@unique([name, countryId])
+}
+
+model LocationCity {
+  id         String           @id @default(uuid())
+  name       String
+  districtId String
+  district   LocationDistrict @relation(fields: [districtId], references: [id], onDelete: Cascade)
+
+  @@unique([name, districtId])
+}
+
+model Blog {
+  id        String   @id @default(uuid())
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  vendorId  String?
+  vendor    Vendor?  @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  title     String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  images    BlogImage[]
+}
+
+model BlogImage {
+  id       String @id @default(uuid())
+  blogId   String
+  blog     Blog   @relation(fields: [blogId], references: [id], onDelete: Cascade)
+  imageUrl String
+}

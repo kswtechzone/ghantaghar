@@ -1,0 +1,147 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+
+interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export default function NotificationBell() {
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [isOpen, setIsOpen] = useState(false);
+
+  const fetchNotifications = async () => {
+    try {
+      const res = await fetch("/api/notifications");
+      if (res.ok) {
+        const data = await res.json();
+        setNotifications(data);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+    
+    // Simple polling every 30 seconds
+    const interval = setInterval(fetchNotifications, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const unreadCount = notifications.filter(n => !n.isRead).length;
+
+  const markAllAsRead = async () => {
+    try {
+      await fetch("/api/notifications", {
+        method: "PATCH",
+        body: JSON.stringify({ id: "all" })
+      });
+      fetchNotifications();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  return (
+    <div 
+      style={{ position: "relative" }} 
+    >
+      <button 
+        onClick={() => setIsOpen(!isOpen)}
+        style={{ 
+          background: "transparent", 
+          border: "none", 
+          cursor: "pointer", 
+          fontSize: "1.5rem",
+          position: "relative",
+          padding: "0.25rem 0.5rem"
+        }}
+      >
+        <span style={{ filter: "brightness(0) invert(1)" }}>🔔</span>
+        {unreadCount > 0 && (
+          <span style={{
+            position: "absolute",
+            top: 0,
+            right: 0,
+            backgroundColor: "var(--destructive)",
+            color: "white",
+            fontSize: "0.75rem",
+            width: "18px",
+            height: "18px",
+            borderRadius: "50%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontWeight: "bold"
+          }}>
+            {unreadCount}
+          </span>
+        )}
+      </button>
+
+      {isOpen && (
+        <>
+          <div 
+            style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 90 }} 
+            onClick={() => setIsOpen(false)} 
+          />
+          <div style={{
+            position: "absolute",
+            top: "100%",
+            right: 0,
+            width: "350px",
+            maxHeight: "400px",
+            overflowY: "auto",
+            backgroundColor: "var(--card)",
+            border: "1px solid var(--border)",
+            borderRadius: "var(--radius)",
+            boxShadow: "var(--shadow-lg)",
+            zIndex: 100,
+            display: "flex",
+            flexDirection: "column",
+            marginTop: "0.5rem"
+          }} className="animate-fade-in">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "1rem", borderBottom: "1px solid var(--border)" }}>
+              <h4 style={{ margin: 0 }}>Notifications</h4>
+              {unreadCount > 0 && (
+                <button 
+                  onClick={markAllAsRead} 
+                  style={{ fontSize: "0.75rem", background: "transparent", border: "none", color: "var(--primary)", cursor: "pointer" }}
+                >
+                  Mark all read
+                </button>
+              )}
+            </div>
+            
+            {notifications.length === 0 ? (
+              <p style={{ padding: "1.5rem 1rem", textAlign: "center", color: "var(--secondary-foreground)", margin: 0 }}>No notifications yet.</p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                {notifications.map((n) => (
+                  <div key={n.id} style={{ 
+                    padding: "1rem", 
+                    borderBottom: "1px solid var(--border)",
+                    backgroundColor: n.isRead ? "transparent" : "var(--secondary)",
+                  }}>
+                    <strong style={{ display: "block", fontSize: "0.875rem", marginBottom: "0.25rem" }}>{n.title}</strong>
+                    <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--secondary-foreground)" }}>{n.message}</p>
+                    <span style={{ fontSize: "0.75rem", color: "var(--secondary-foreground)", display: "block", marginTop: "0.5rem" }}>
+                      {new Date(n.createdAt).toLocaleString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
