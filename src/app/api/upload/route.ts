@@ -5,9 +5,12 @@ import { requireAuth } from "@/lib/auth";
 
 export async function POST(req: Request) {
   try {
-    // Only allow authenticated users to upload (you can remove or adjust this auth check depending on requirements)
-    const session = await requireAuth(["VENDOR", "ADMIN"]);
+    // Allow USER, VENDOR, and ADMIN
+    const session = await requireAuth(["USER", "VENDOR", "ADMIN"]);
     
+    const { searchParams } = new URL(req.url);
+    const type = searchParams.get("type") || "general"; // general, verification, etc.
+
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
 
@@ -16,7 +19,9 @@ export async function POST(req: Request) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const uploadDir = path.join(process.cwd(), "public/uploads/general");
+    // Safe folder name
+    const safeType = type.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+    const uploadDir = path.join(process.cwd(), `public/uploads/${safeType}`);
     
     if (!fs.existsSync(uploadDir)) {
       fs.mkdirSync(uploadDir, { recursive: true });
@@ -28,7 +33,7 @@ export async function POST(req: Request) {
 
     fs.writeFileSync(filePath, buffer);
 
-    const relativeUrl = `/uploads/general/${filename}`;
+    const relativeUrl = `/uploads/${safeType}/${filename}`;
     
     return NextResponse.json({ url: relativeUrl }, { status: 201 });
 

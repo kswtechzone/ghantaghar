@@ -7,11 +7,17 @@ import { prisma } from "@/lib/prisma";
 export const revalidate = 60; // Revalidate cache every 60 seconds
 
 export default async function Home() {
-  // Fetch ALL APPROVED hotels to determine the best cities by actual guest ratings
-  const hotels = (await prisma.hotel.findMany({
-    where: { status: "APPROVED" } as any,
-    include: { reviews: true } as any
-  })) as any[];
+  let hotels: any[] = [];
+  try {
+    // Fetch ALL APPROVED hotels to determine the best cities by actual guest ratings
+    hotels = (await prisma.hotel.findMany({
+      where: { status: "APPROVED" } as any,
+      include: { reviews: true } as any
+    })) as any[];
+  } catch (error) {
+    console.error("Failed to fetch hotels for Home page:", error);
+    // Continue with empty hotels array, fallbacks will kick in
+  }
 
   // Calculate average ratings and group by city
   const cityRatingScores: Record<string, number> = {};
@@ -44,31 +50,37 @@ export default async function Home() {
     count: cityHotelCounts[city]
   }));
 
-  // Sort by highest rating first, break ties with total hotel volume
+  // Sort by highest rating first
   cityAverages.sort((a, b) => b.avg - a.avg || b.count - a.count);
 
-  const topCities = cityAverages.slice(0, 3).map(c => c.city);
-  const popularCities = cityAverages.slice(3, 7).map(c => c.city);
+  const toTitleCase = (str: string) => str.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
 
-  // Fallbacks if DB has limited or no approved hotels yet
-  const topRatedTabs = topCities.length > 0 ? topCities : ["Kathmandu", "Pokhara", "Lalitpur"];
-  const popularTabs = popularCities.length > 0 ? popularCities : ["Chitwan", "Bhaktapur", "Biratnagar", "Lumbini"];
+  // Top Rated Tabs (Sorted by Rating)
+  const topRatedTabs = ["All", ...cityAverages
+    .slice(0, 4)
+    .map(c => toTitleCase(c.city))];
+
+  // Recently Added Tabs (Sorted by CreatedAt of hotels in those cities)
+  const citiesByRecency = [...hotels]
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .map(h => h.city ? toTitleCase(h.city.trim()) : null)
+    .filter((city, index, self): city is string => city !== null && self.indexOf(city) === index) // Unique cities
+    .slice(0, 4);
+
+  const recentTabs = ["All", ...(citiesByRecency.length > 0 ? citiesByRecency : topRatedTabs.slice(1))];
 
   return (
     <div className="animate-fade-in">
       {/* Hero Section */}
-      <section style={{ 
-        padding: "8rem 1rem 12rem 1rem", 
+      <section className="hero-section" style={{ 
         textAlign: "center",
-        background: "linear-gradient(rgba(15, 23, 42, 0.7), rgba(15, 23, 42, 0.7)), url('/images/hero.png') center/cover no-repeat",
-        color: "white",
         borderBottom: "1px solid var(--border)"
       }}>
         <div className="container">
-          <h1 style={{ fontSize: "3.5rem", marginBottom: "1.5rem", letterSpacing: "-0.02em", color: "white" }}>
+          <h1>
             Book Premium Rooms <span style={{ color: "var(--primary)" }}>by the Hour</span>
           </h1>
-          <p style={{ fontSize: "1.25rem", color: "var(--foreground)", opacity: 0.8, marginBottom: "2.5rem", maxWidth: "800px", margin: "0 auto 2.5rem auto" }}>
+          <p>
             Why pay for a full day? Choose flexible durations of 3, 6, 12, or 24 hours at top-rated hotels. Perfect for layovers, quick rests, or a day out.
           </p>
           
@@ -76,21 +88,21 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Top Rated Section */}
+      {/* Recently Added Section */}
       <div style={{ marginTop: "2rem", paddingBottom: "2rem" }}>
         <HotelGridSection 
-          title="Top Rated hoteL" 
-          tabs={topRatedTabs} 
-          sort="rating"
+          title="Recently Added Hotels" 
+          tabs={recentTabs} 
+          sort="recent"
         />
       </div>
 
-      {/* Recently Added Section */}
+      {/* Top Rated Section */}
       <div style={{ paddingBottom: "4rem" }}>
         <HotelGridSection 
-          title="Recently added hotels" 
+          title="Top Rated Hotels" 
           tabs={topRatedTabs} 
-          sort="recent"
+          sort="rating"
         />
       </div>
     </div>

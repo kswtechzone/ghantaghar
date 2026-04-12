@@ -18,14 +18,17 @@ export default function HotelGridSection({ title, tabs, sort }: HotelGridSection
   useEffect(() => {
     setLoading(true);
     // Fetch hotels for the active tab (location)
-    let url = `/api/hotels?location=${encodeURIComponent(activeTab)}`;
-    if (sort) url += `&sort=${sort}`;
+    let url = `/api/hotels?`;
+    if (activeTab !== "All") {
+      url += `location=${encodeURIComponent(activeTab)}&`;
+    }
+    if (sort) url += `sort=${sort}`;
     
     fetch(url)
       .then(res => res.json())
       .then(data => {
         if(Array.isArray(data)) {
-          setHotels(data.slice(0, 3)); // Only show top 3 for the grid
+          setHotels(data.slice(0, 8)); // Show top 8 for the grid (2 rows of 4)
         }
         setLoading(false);
       })
@@ -65,8 +68,8 @@ export default function HotelGridSection({ title, tabs, sort }: HotelGridSection
   };
 
   return (
-    <section className="container" style={{ padding: "4rem 1rem", paddingBottom: "2rem" }}>
-      <h2 style={{ fontSize: "2rem", marginBottom: "1.5rem" }}>{title}</h2>
+    <section className="container" style={{ padding: "var(--space-6) var(--container-px)", paddingBottom: "var(--space-5)" }}>
+      <h2 style={{ fontSize: "var(--text-3xl)", marginBottom: "var(--space-4)" }}>{title}</h2>
       
       {/* Tabs */}
       <div style={{ display: "flex", gap: "2rem", borderBottom: "1px solid var(--border)", marginBottom: "2rem" }}>
@@ -75,8 +78,8 @@ export default function HotelGridSection({ title, tabs, sort }: HotelGridSection
             key={tab}
             onClick={() => setActiveTab(tab)}
             style={{
-              padding: "0.5rem 0",
-              fontSize: "1.2rem",
+              padding: "var(--space-2) 0",
+              fontSize: "var(--text-xl)",
               fontWeight: activeTab === tab ? "bold" : "normal",
               color: activeTab === tab ? "var(--foreground)" : "var(--secondary-foreground)",
               background: "none",
@@ -101,18 +104,25 @@ export default function HotelGridSection({ title, tabs, sort }: HotelGridSection
           No hotels found in {activeTab} yet.
         </div>
       ) : (
-        <div style={{ 
-          display: "grid", 
-          gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", 
-          gap: "2rem" 
-        }}>
+        <div className="home-hotel-grid">
           {hotels.map(hotel => {
-            // Find lowest hourly rate to display (3hrs base)
-            let lowestHourlyRate = 0;
+            // Find lowest available rate across all durations and its label
+            let bestOffer: { price: number; label: string } | null = null;
             if (hotel.rooms?.length > 0) {
-              const rates = hotel.rooms.map((r:any) => r.pricing?.price3hr && r.pricing.price3hr > 0 ? r.pricing.price3hr : 999999);
-              const min = Math.min(...rates);
-              if (min !== 999999) lowestHourlyRate = min;
+              const allOffers = hotel.rooms.flatMap((r: any) => {
+                const p = r.pricing;
+                return p ? [
+                  { price: p.price3hr, label: "3 hrs" },
+                  { price: p.price6hr, label: "6 hrs" },
+                  { price: p.price12hr, label: "12 hrs" },
+                  { price: p.price24hr, label: "24 hrs" }
+                ] : [];
+              }).filter((offer: any) => offer.price && offer.price > 0);
+              
+              if (allOffers.length > 0) {
+                allOffers.sort((a: any, b: any) => a.price - b.price);
+                bestOffer = allOffers[0];
+              }
             }
 
             // Calculate Rating
@@ -130,34 +140,24 @@ export default function HotelGridSection({ title, tabs, sort }: HotelGridSection
             const isFavorite = favorites.includes(hotel.id);
 
             return (
-              <Link href={`/hotel/${hotel.id}`} key={hotel.id} style={{ textDecoration: "none", color: "inherit", maxWidth: "380px" }}>
-                <div style={{ 
-                  borderRadius: "16px", 
-                  overflow: "hidden", 
-                  border: "1px solid var(--border)",
-                  boxShadow: "var(--shadow-sm)",
-                  transition: "transform 0.2s, box-shadow 0.2s",
-                  backgroundColor: "var(--card)",
-                  display: "flex",
-                  flexDirection: "column",
-                  height: "100%"
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = "translateY(-4px)";
-                  e.currentTarget.style.boxShadow = "var(--shadow-md)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = "translateY(0)";
-                  e.currentTarget.style.boxShadow = "var(--shadow-sm)";
-                }}
-                >
+               <Link 
+                 key={hotel.id} 
+                 href={`/hotel/${hotel.id}`} 
+                 className="hotel-card"
+                 style={{ 
+                   textDecoration: "none",
+                   height: "100%",
+                   display: "flex",
+                   flexDirection: "column"
+                 }}
+               >
                   {/* Card Image */}
-                  <div style={{ 
-                    height: "240px", 
-                    width: "100%", 
-                    position: "relative",
-                    background: `url(${coverImg}) center/cover no-repeat` 
-                  }}>
+                  <div className="hotel-card-img-container" style={{ height: "240px", width: "100%" }}>
+                    <img 
+                      src={coverImg} 
+                      alt={hotel.name}
+                      className="hotel-card-img"
+                    />
                     <button 
                       onClick={(e) => toggleFavorite(e, hotel.id)}
                       style={{
@@ -181,37 +181,48 @@ export default function HotelGridSection({ title, tabs, sort }: HotelGridSection
                       {isFavorite ? "❤️" : "🤍"}
                     </button>
                   </div>
-                  
                   {/* Card Body */}
-                  <div style={{ padding: "1.5rem", display: "flex", flexDirection: "column", flexGrow: 1 }}>
-                    <h3 style={{ fontSize: "1.4rem", margin: "0 0 0.25rem 0", color: "var(--foreground)" }}>{hotel.name}</h3>
-                    <p style={{ color: "var(--secondary-foreground)", fontSize: "0.95rem", margin: "0 0 0.5rem 0" }}>
-                      📍 {hotel.district ? `${hotel.district}, ` : ''}{hotel.city || hotel.location}
+                  <div style={{ padding: "0.85rem 1rem", display: "flex", flexDirection: "column", flexGrow: 1 }}>
+                    <h3 style={{ fontSize: "1.15rem", margin: "0 0 0.25rem 0", color: "var(--foreground)", lineHeight: "1.3" }}>{hotel.name}</h3>
+                    <p style={{ color: "var(--secondary-foreground)", fontSize: "var(--text-sm)", margin: "0 0 0.5rem 0" }}>
+                      📍 {(() => {
+                        const toTitleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase());
+                        const city = hotel.city || hotel.location || "";
+                        const district = hotel.district || "";
+                        return (district ? `${toTitleCase(district)}, ` : '') + toTitleCase(city);
+                      })()}
                     </p>
                     
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "1rem" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem" }}>
                       {reviewCount > 0 ? (
                         <>
-                          <span style={{ color: "#FBBF24", fontSize: "1.2rem" }}>⭐ {avgRating}</span>
-                          <span style={{ color: "var(--secondary-foreground)", fontSize: "0.85rem" }}>({reviewCount} reviews)</span>
+                          <span style={{ color: "#FBBF24", fontSize: "1rem" }}>⭐ {avgRating}</span>
+                          <span style={{ color: "var(--secondary-foreground)", fontSize: "0.75rem" }}>({reviewCount} reviews)</span>
                         </>
                       ) : (
-                        <span style={{ color: "var(--secondary-foreground)", fontSize: "0.9rem" }}>No ratings yet</span>
+                        <span style={{ color: "var(--secondary-foreground)", fontSize: "0.75rem" }}>No ratings yet</span>
                       )}
                     </div>
 
-                    <div style={{ fontSize: "1.1rem", fontWeight: "bold", margin: "0 0 1.5rem 0", color: "var(--foreground)" }}>
-                      {lowestHourlyRate > 0 ? `Starting from $${lowestHourlyRate} / 3 hrs` : "No rooms available"}
+                    <div style={{ margin: "0 0 0.75rem 0", color: "var(--foreground)", display: "flex", alignItems: "baseline", gap: "0.25rem" }}>
+                      {bestOffer ? (
+                        <>
+                          <span style={{ fontSize: "0.75rem", color: "var(--secondary-foreground)", fontWeight: "normal" }}>Starting from</span>
+                          <span style={{ fontSize: "1.1rem", fontWeight: "bold" }}>${bestOffer.price}</span>
+                          <span style={{ fontSize: "0.75rem", color: "var(--secondary-foreground)", fontWeight: "normal" }}>/ {bestOffer.label}</span>
+                        </>
+                      ) : (
+                        <span style={{ fontSize: "0.85rem", color: "var(--secondary-foreground)" }}>No rooms available</span>
+                      )}
                     </div>
 
                     <div style={{ marginTop: "auto" }}>
-                      <button className="btn btn-primary" style={{ width: "100%", padding: "0.75rem", fontSize: "1rem", fontWeight: "bold" }}>
-                        View Rooms & Hourly Rates
+                      <button className="btn btn-primary" style={{ width: "100%", padding: "0.6rem", fontSize: "0.9rem", fontWeight: "bold" }}>
+                        View Details
                       </button>
                     </div>
-                  </div>
                 </div>
-              </Link>
+               </Link>
             )
           })}
         </div>

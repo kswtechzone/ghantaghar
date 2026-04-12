@@ -5,9 +5,30 @@ import ReviewsSection from "./ReviewsSection";
 import GalleryGrid from "@/components/GalleryGrid";
 import FavoriteButton from "@/components/FavoriteButton";
 
-export default async function HotelDetails({ params }: { params: Promise<{ id: string }> }) {
+// Ensure the map iframe fills its container completely
+const MapWrapperStyles = `
+  .map-container iframe {
+    width: 100% !important;
+    height: 100% !important;
+    border: 0;
+  }
+`;
+
+export default async function HotelDetails({ 
+  params, 
+  searchParams 
+}: { 
+  params: Promise<{ id: string }>,
+  searchParams: Promise<{ checkin?: string }>
+}) {
   // Wait for params in nextjs 15
   const paramData = await params;
+  const searchData = await searchParams;
+  const initialDate = searchData.checkin;
+  const initialTime = searchData.checkinTime;
+  const initialDuration = searchData.duration;
+  const initialCheckout = searchData.checkout;
+  const initialPurposeId = searchData.purposeId;
   
   const hotel = (await prisma.hotel.findFirst({
     where: { 
@@ -22,8 +43,12 @@ export default async function HotelDetails({ params }: { params: Promise<{ id: s
       hotelAmenities: {
         include: { amenity: true }
       },
+      stayPurposes: {
+        include: { purpose: true }
+      },
       images: true,
       rooms: {
+        where: { isVisible: true },
         include: { pricing: true, images: true, amenities: { include: { amenity: true }} }
       }
     }
@@ -44,16 +69,6 @@ export default async function HotelDetails({ params }: { params: Promise<{ id: s
           <p style={{ color: "var(--secondary-foreground)", fontSize: "1.1rem", margin: 0 }}>
             📍 {hotel.street ? `${hotel.street}, ` : ''}{hotel.city}, {hotel.district ? `${hotel.district}, ` : ''}{hotel.country} {hotel.zipCode}
           </p>
-          {hotel.googleMapsLink && (
-            <a 
-              href={hotel.googleMapsLink} 
-              target="_blank" 
-              rel="noopener noreferrer"
-              style={{ fontSize: "0.875rem", color: "var(--background)", backgroundColor: "var(--primary)", padding: "0.25rem 0.75rem", borderRadius: "1rem", textDecoration: "none", fontWeight: "bold" }}
-            >
-              View on Map ↗
-            </a>
-          )}
         </div>
         
         {hotel.hotelAmenities && hotel.hotelAmenities.length > 0 && (
@@ -66,18 +81,21 @@ export default async function HotelDetails({ params }: { params: Promise<{ id: s
           </div>
         )}
 
-        {/* Gallery Section */}
-        <GalleryGrid 
-           coverImage={hotel.coverImage} 
-           images={[
-             ...((hotel as any).images?.map((img: any) => img.imageUrl) || []), 
-             ...(hotel.rooms.flatMap((r: any) => r.images || []).map((img: any) => img.imageUrl))
-           ]} 
-        />
+        {/* Gallery Section - Restored to above description */}
+        <div style={{ marginBottom: "3rem" }}>
+          <GalleryGrid 
+            coverImage={hotel.coverImage} 
+            images={[
+              ...((hotel as any).images?.map((img: any) => img.imageUrl) || []), 
+              ...(hotel.rooms.flatMap((r: any) => r.images || []).map((img: any) => img.imageUrl))
+            ]} 
+          />
+        </div>
 
         <h3 style={{ marginBottom: "1rem" }}>About This Property</h3>
         <p style={{ lineHeight: 1.6, color: "var(--foreground)", opacity: 0.9 }}>{hotel.description}</p>
       </div>
+
 
       <h2 style={{ marginBottom: "2rem" }}>Available Rooms & Hourly Rates</h2>
       <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
@@ -110,35 +128,71 @@ export default async function HotelDetails({ params }: { params: Promise<{ id: s
 
                 {room.pricing ? (
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(100px, 1fr))", gap: "1rem", marginBottom: "2rem" }}>
-                    <div style={{ padding: "1rem", border: "1px solid var(--border)", borderRadius: "var(--radius)", textAlign: "center" }}>
-                      <p style={{ margin: "0 0 0.5rem 0", fontSize: "0.875rem", color: "var(--secondary-foreground)" }}>3 Hours</p>
-                      <p style={{ margin: 0, fontWeight: "bold", fontSize: "1.25rem" }}>${room.pricing.price3hr}</p>
-                    </div>
-                    <div style={{ padding: "1rem", border: "1px solid var(--border)", borderRadius: "var(--radius)", textAlign: "center" }}>
-                      <p style={{ margin: "0 0 0.5rem 0", fontSize: "0.875rem", color: "var(--secondary-foreground)" }}>6 Hours</p>
-                      <p style={{ margin: 0, fontWeight: "bold", fontSize: "1.25rem" }}>${room.pricing.price6hr}</p>
-                    </div>
-                    <div style={{ padding: "1rem", border: "1px solid var(--border)", borderRadius: "var(--radius)", textAlign: "center" }}>
-                      <p style={{ margin: "0 0 0.5rem 0", fontSize: "0.875rem", color: "var(--secondary-foreground)" }}>12 Hours</p>
-                      <p style={{ margin: 0, fontWeight: "bold", fontSize: "1.25rem" }}>${room.pricing.price12hr}</p>
-                    </div>
-                    <div style={{ padding: "1rem", border: "1px solid var(--border)", borderRadius: "var(--radius)", textAlign: "center" }}>
-                      <p style={{ margin: "0 0 0.5rem 0", fontSize: "0.875rem", color: "var(--secondary-foreground)" }}>Full Day</p>
-                      <p style={{ margin: 0, fontWeight: "bold", fontSize: "1.25rem" }}>${room.pricing.price24hr}</p>
-                    </div>
+                    {room.pricing.price3hr > 0 && (
+                      <div style={{ padding: "1rem", border: "1px solid var(--border)", borderRadius: "var(--radius)", textAlign: "center" }}>
+                        <p style={{ margin: "0 0 0.5rem 0", fontSize: "0.875rem", color: "var(--secondary-foreground)" }}>3 Hours</p>
+                        <p style={{ margin: 0, fontWeight: "bold", fontSize: "1.25rem" }}>${room.pricing.price3hr}</p>
+                      </div>
+                    )}
+                    {room.pricing.price6hr > 0 && (
+                      <div style={{ padding: "1rem", border: "1px solid var(--border)", borderRadius: "var(--radius)", textAlign: "center" }}>
+                        <p style={{ margin: "0 0 0.5rem 0", fontSize: "0.875rem", color: "var(--secondary-foreground)" }}>6 Hours</p>
+                        <p style={{ margin: 0, fontWeight: "bold", fontSize: "1.25rem" }}>${room.pricing.price6hr}</p>
+                      </div>
+                    )}
+                    {room.pricing.price12hr > 0 && (
+                      <div style={{ padding: "1rem", border: "1px solid var(--border)", borderRadius: "var(--radius)", textAlign: "center" }}>
+                        <p style={{ margin: "0 0 0.5rem 0", fontSize: "0.875rem", color: "var(--secondary-foreground)" }}>12 Hours</p>
+                        <p style={{ margin: 0, fontWeight: "bold", fontSize: "1.25rem" }}>${room.pricing.price12hr}</p>
+                      </div>
+                    )}
+                    {room.pricing.price24hr > 0 && (
+                      <div style={{ padding: "1rem", border: "1px solid var(--border)", borderRadius: "var(--radius)", textAlign: "center" }}>
+                        <p style={{ margin: "0 0 0.5rem 0", fontSize: "0.875rem", color: "var(--secondary-foreground)" }}>Full Day</p>
+                        <p style={{ margin: 0, fontWeight: "bold", fontSize: "1.25rem" }}>${room.pricing.price24hr}</p>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <p style={{ color: "var(--destructive)" }}>Pricing not set for this room.</p>
                 )}
 
                 <div style={{ marginTop: "auto" }}>
-                  <BookingForm roomId={room.id} pricing={room.pricing} />
+                  <BookingForm 
+                    roomId={room.id} 
+                    pricing={room.pricing} 
+                    initialDate={initialDate} 
+                    initialTime={initialTime}
+                    initialDuration={initialDuration}
+                    initialCheckout={initialCheckout}
+                    initialPurposeId={initialPurposeId}
+                    availablePurposes={hotel.stayPurposes?.map((sp: any) => sp.purpose) || []}
+                  />
                 </div>
               </div>
             </div>
           ))
         )}
       </div>
+
+      {hotel.googleMapsLink && (
+        <div className="card" style={{ padding: "1.5rem", marginBottom: "3rem" }}>
+          <style dangerouslySetInnerHTML={{ __html: MapWrapperStyles }} />
+          <h3 style={{ marginBottom: "1.5rem" }}>📍 Exploration Map</h3>
+          <div 
+            className="map-container"
+            style={{ 
+              width: "100%", 
+              height: "450px", 
+              borderRadius: "var(--radius)", 
+              overflow: "hidden",
+              boxShadow: "var(--shadow-md)"
+            }}
+            dangerouslySetInnerHTML={{ __html: hotel.googleMapsLink }}
+          >
+          </div>
+        </div>
+      )}
 
       <ReviewsSection hotelId={hotel.id} initialReviews={hotel.reviews || []} />
     </div>

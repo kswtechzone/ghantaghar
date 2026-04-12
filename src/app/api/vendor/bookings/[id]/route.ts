@@ -48,7 +48,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       data: {
         userId: booking.userId,
         title: `Booking ${status === "ACCEPTED" ? "Accepted" : "Rejected"}`,
-        message: `Your booking request for ${booking.room.title} has been ${status.toLowerCase()}.${status === "REJECTED" ? ` Reason: ${rejectionReason}` : ""}`
+        message: `Your booking request for ${booking.room.title} has been ${status.toLowerCase()}.${status === "REJECTED" ? ` Reason: ${rejectionReason}` : ""}`,
+        link: "/dashboard/user?tab=BOOKINGS"
       }
     });
 

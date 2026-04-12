@@ -27,9 +27,28 @@ export async function POST(req: Request) {
 
     const token = signToken({ userId: user.id, role: user.role });
 
+    // Track login location (IP-based)
+    const headersList = req.headers;
+    const ip = headersList.get("x-forwarded-for")?.split(",")[0].trim() || "";
+    if (ip && ip !== "127.0.0.1" && ip !== "::1") {
+      try {
+        // Simple async lookup - don't let it block login too long
+        fetch(`https://ipwho.is/${ip}?fields=country_code`)
+          .then(res => res.json())
+          .then(async data => {
+            if (data?.country_code) {
+              await prisma.user.update({
+                where: { id: user.id },
+                data: { lastCountryCode: data.country_code }
+              });
+            }
+          }).catch(e => console.error("Login geo-track failed:", e));
+      } catch (e) { /* ignore */ }
+    }
+
     const response = NextResponse.json({
       message: "Login successful",
-      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      user: { id: user.id, name: user.name, email: user.email, role: user.role, lastCountryCode: user.lastCountryCode },
     });
 
     response.cookies.set("auth_token", token, {

@@ -21,7 +21,9 @@ export async function GET() {
         reviews: {
           include: { user: true }
         },
-        images: true
+        images: true,
+        stayPurposes: true,
+        hotelAmenities: true
       }
     });
 
@@ -51,9 +53,14 @@ export async function POST(req: Request) {
     const description = formData.get("description") as string;
     const googleMapsLink = formData.get("googleMapsLink") as string | null;
     const amenitiesJson = formData.get("amenities") as string | null;
+    const stayPurposesJson = formData.get("stayPurposes") as string | null;
     let amenities: string[] = [];
+    let stayPurposes: string[] = [];
     if (amenitiesJson) {
       try { amenities = JSON.parse(amenitiesJson); } catch(e) {}
+    }
+    if (stayPurposesJson) {
+      try { stayPurposes = JSON.parse(stayPurposesJson); } catch(e) {}
     }
     
     const coverFile = formData.get("coverImage") as File | null;
@@ -88,7 +95,6 @@ export async function POST(req: Request) {
       fs.writeFileSync(path.join(uploadDir, filename), buffer);
       registrationDoc = `/uploads/documents/${filename}`;
     }
-
     const newHotel = await prisma.hotel.create({
       data: {
         vendorId: vendor.id,
@@ -105,9 +111,13 @@ export async function POST(req: Request) {
         description,
         hotelAmenities: {
           create: amenities.map(id => ({ amenityId: id }))
+        },
+        stayPurposes: {
+          create: stayPurposes.map(id => ({ purposeId: id }))
         }
       }
     });
+
 
     // Reset status back to pending upon new submission
     await prisma.vendor.update({
@@ -122,7 +132,8 @@ export async function POST(req: Request) {
         data: admins.map((admin: { id: string }) => ({
           userId: admin.id,
           title: "New Hotel Registered",
-          message: `Vendor ${vendor.businessName} has registered a new property: ${name}`
+          message: `Vendor ${vendor.businessName} has registered a new property: ${name}`,
+          link: "/admin/dashboard?tab=VENDORS"
         }))
       });
     }

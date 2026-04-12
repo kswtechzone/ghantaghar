@@ -30,8 +30,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const session = await requireAuth(["USER"]);
-    const { roomId, startTime, durationType } = await req.json(); // durationType: 3hr, 6hr, 12hr, 24hr
-
+    const { roomId, startTime, durationType, numAdults, numChildren, purposeId } = await req.json(); // durationType: 3hr, 6hr, 12hr, 24hr
     const room = await prisma.room.findUnique({
       where: { id: roomId },
       include: { 
@@ -46,12 +45,20 @@ export async function POST(req: Request) {
 
     // Calculate total price based on duration
     let totalPrice = 0;
-    switch(durationType) {
-      case "3hr": totalPrice = room.pricing.price3hr; break;
-      case "6hr": totalPrice = room.pricing.price6hr; break;
-      case "12hr": totalPrice = room.pricing.price12hr; break;
-      case "24hr": totalPrice = room.pricing.price24hr; break;
-      default: return NextResponse.json({ error: "Invalid duration type" }, { status: 400 });
+    const hoursCount = parseInt(durationType);
+    
+    if (durationType === "3hr") {
+      totalPrice = room.pricing.price3hr ?? 0;
+    } else if (durationType === "6hr") {
+      totalPrice = room.pricing.price6hr ?? 0;
+    } else if (durationType === "12hr") {
+      totalPrice = room.pricing.price12hr ?? 0;
+    } else if (hoursCount >= 24) {
+      // Multi-day calculation: (hours / 24) * price24hr
+      const dayMultiplier = hoursCount / 24;
+      totalPrice = dayMultiplier * (room.pricing.price24hr ?? 0);
+    } else {
+      return NextResponse.json({ error: "Invalid duration type" }, { status: 400 });
     }
 
     // Generate custom booking ID: YYYYMM + 4-digit sequence
@@ -80,9 +87,13 @@ export async function POST(req: Request) {
         startTime: new Date(startTime),
         durationType,
         totalPrice,
+        numAdults: Number(numAdults) || 1,
+        numChildren: Number(numChildren) || 0,
+        purposeId,
         status: "PENDING"
       }
     });
+
 
     // Notify the vendor
     if (room.hotel && room.hotel.vendor) {
@@ -90,7 +101,8 @@ export async function POST(req: Request) {
         data: {
           userId: room.hotel.vendor.userId,
           title: "New Incoming Booking",
-          message: `Someone just requested to book ${room.title} for ${durationType}.`
+          message: `Someone just requested to book ${room.title} for ${durationType}.`,
+          link: "/dashboard/vendor?tab=BOOKINGS"
         }
       });
     }

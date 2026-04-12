@@ -1,0 +1,7 @@
+.git/
+node_modules/
+.next/cache/
+.github/
+.env
+.npm/
+# Added basic ignores to speed up FTP sync

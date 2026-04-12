@@ -5,7 +5,7 @@ import { requireAuth } from "@/lib/auth";
 export async function POST(req: Request) {
   try {
     const session = await requireAuth(["VENDOR"]);
-    const { hotelId, title, category, description, pricing, amenities } = await req.json();
+    const { hotelId, title, category, description, pricing, amenities, isVisible } = await req.json();
     
     // Validate vendor owns the hotel
     const vendor = await prisma.vendor.findUnique({
@@ -20,19 +20,25 @@ export async function POST(req: Request) {
 
     if (!hotel) return NextResponse.json({ error: "Hotel not found or unauthorized" }, { status: 403 });
 
-    // Create room and pricing in a transaction
+    const parsePrice = (val: any) => {
+      if (val === "" || val === null || val === undefined) return null;
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? null : parsed;
+    };
+
     const newRoom = await prisma.room.create({
       data: {
         hotelId,
         title,
         category, // STANDARD, ECONOMIC, PREMIUM
         description,
+        isVisible: isVisible !== undefined ? isVisible : true,
         pricing: {
           create: {
-            price3hr: pricing.price3hr,
-            price6hr: pricing.price6hr,
-            price12hr: pricing.price12hr,
-            price24hr: pricing.price24hr,
+            price3hr: parsePrice(pricing.price3hr),
+            price6hr: parsePrice(pricing.price6hr),
+            price12hr: parsePrice(pricing.price12hr),
+            price24hr: parsePrice(pricing.price24hr),
           }
         },
         amenities: {

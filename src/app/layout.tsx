@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import UserMenu from "@/components/UserMenu";
 import NotificationBell from "@/components/NotificationBell";
 import Footer from "@/components/Footer";
+import CountryFlag from "@/components/CountryFlag";
 
 export default async function RootLayout({
   children,
@@ -38,18 +39,23 @@ export default async function RootLayout({
             <Link href="/" style={{ fontSize: "1.5rem", fontWeight: "bold", color: "var(--primary-foreground)" }}>
               Hourlyplace
             </Link>
-            <nav style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
-              <Link href="/search" className="btn" style={{ display: "inline-flex", padding: "0.5rem 1rem", backgroundColor: "rgba(255,255,255,0.2)", color: "white" }}>Find Rooms</Link>
+            <nav style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+              {/* Full text button — desktop only */}
+              <Link href="/search" className="nav-search-full btn" style={{ padding: "0.5rem 1rem", backgroundColor: "rgba(255,255,255,0.2)", color: "white" }}>Find Rooms</Link>
+              {/* Icon button — mobile only */}
+              <Link href="/search" className="nav-search-icon" aria-label="Search">🔍</Link>
               
               {user ? (
                 <>
-                  <div>
-                    <NotificationBell />
-                  </div>
+                  <div className="nav-notification-desktop"><NotificationBell /></div>
+                  <span className="nav-flag"><CountryFlag countryCode={user?.lastCountryCode ?? undefined} /></span>
                   <UserMenu user={user} />
                 </>
               ) : (
-                <Link href="/login" className="btn" style={{ padding: "0.5rem 1rem", backgroundColor: "var(--secondary)", color: "var(--secondary-foreground)" }}>Sign In</Link>
+                <>
+                  <span className="nav-flag"><CountryFlag /></span>
+                  <Link href="/login" className="btn" style={{ padding: "0.5rem 1rem", backgroundColor: "var(--secondary)", color: "var(--secondary-foreground)" }}>Sign In</Link>
+                </>
               )}
             </nav>
           </div>

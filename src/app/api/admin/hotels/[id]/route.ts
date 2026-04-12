@@ -12,19 +12,46 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     // Reject a deletion request
     if (body.rejectDeletionRequest === true) {
-      await prisma.hotel.update({
+      const hotel = await prisma.hotel.update({
         where: { id: hotelId },
-        data: { deletionRequest: false }
+        data: { deletionRequest: false },
+        include: { vendor: true }
       });
+
+      // Notify Vendor that rejection was handled
+      await prisma.notification.create({
+        data: {
+          userId: hotel.vendor.userId,
+          title: "❌ Deletion Request Rejected",
+          message: `Admin has rejected your deletion request for "${hotel.name}". The property remains active.`,
+          link: "/dashboard/vendor"
+        }
+      });
+
       return NextResponse.json({ success: true });
     }
 
-    // Update hotel status
+    // Update hotel status (also clears deletionRequest)
     if (body.status) {
-      await prisma.hotel.update({
+      const hotel = await prisma.hotel.update({
         where: { id: hotelId },
-        data: { status: body.status }
+        data: { status: body.status, deletionRequest: false },
+        include: { vendor: true }
       });
+
+      // Notify Vendor about status change
+      const isSus = body.status === "SUSPENDED";
+      await prisma.notification.create({
+        data: {
+          userId: hotel.vendor.userId,
+          title: isSus ? "🗑️ Property Deleted" : "✅ Property Restored",
+          message: isSus 
+            ? `Your property "${hotel.name}" has been deleted by the admin.`
+            : `Your property "${hotel.name}" has been restored and is now visible to guests again.`,
+          link: "/dashboard/vendor"
+        }
+      });
+
       return NextResponse.json({ success: true });
     }
 
@@ -44,9 +71,21 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     const paramData = await params;
     const hotelId = paramData.id;
 
-    // Permanently delete the property
-    await prisma.hotel.delete({
-      where: { id: hotelId }
+    // Suspend the property instead of permanently deleting (archive it)
+    const hotel = await prisma.hotel.update({
+      where: { id: hotelId },
+      data: { status: "SUSPENDED", deletionRequest: false },
+      include: { vendor: true }
+    });
+
+    // Notify Vendor
+    await prisma.notification.create({
+      data: {
+        userId: hotel.vendor.userId,
+        title: "🗑️ Property Deleted",
+        message: `Your property "${hotel.name}" has been deleted by the admin.`,
+        link: "/dashboard/vendor"
+      }
     });
 
     return NextResponse.json({ success: true });

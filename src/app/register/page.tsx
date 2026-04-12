@@ -34,10 +34,10 @@ function RegisterForm() {
       }
 
       const { user } = await res.json();
-      router.refresh();
-      if (user.role === "ADMIN") router.push("/admin/dashboard");
-      else if (user.role === "VENDOR") router.push("/dashboard/vendor");
-      else router.push("/dashboard/user");
+      // Force a hard navigation so the Root Layout Server Component securely picks up the new auth cookie
+      if (user.role === "ADMIN") window.location.href = "/admin/dashboard";
+      else if (user.role === "VENDOR") window.location.href = "/dashboard/vendor";
+      else window.location.href = "/dashboard/user";
       
     } catch (err: any) {
       setError(err.message);

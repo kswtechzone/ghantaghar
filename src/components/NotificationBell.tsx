@@ -7,6 +7,7 @@ interface Notification {
   id: string;
   title: string;
   message: string;
+  link?: string;
   isRead: boolean;
   createdAt: string;
 }
@@ -64,7 +65,7 @@ export default function NotificationBell() {
           padding: "0.25rem 0.5rem"
         }}
       >
-        <span style={{ filter: "brightness(0) invert(1)" }}>🔔</span>
+        <span>🔔</span>
         {unreadCount > 0 && (
           <span style={{
             position: "absolute",
@@ -92,22 +93,18 @@ export default function NotificationBell() {
             style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 90 }} 
             onClick={() => setIsOpen(false)} 
           />
-          <div style={{
-            position: "absolute",
-            top: "100%",
-            right: 0,
-            width: "350px",
-            maxHeight: "400px",
-            overflowY: "auto",
-            backgroundColor: "var(--card)",
-            border: "1px solid var(--border)",
-            borderRadius: "var(--radius)",
-            boxShadow: "var(--shadow-lg)",
-            zIndex: 100,
-            display: "flex",
-            flexDirection: "column",
-            marginTop: "0.5rem"
-          }} className="animate-fade-in">
+          <div 
+            className="animate-fade-in notification-dropdown"
+            style={{
+              overflowY: "auto",
+              backgroundColor: "var(--card)",
+              border: "1px solid var(--border)",
+              borderRadius: "var(--radius)",
+              boxShadow: "var(--shadow-lg)",
+              zIndex: 100,
+              display: "flex",
+              flexDirection: "column",
+            }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "1rem", borderBottom: "1px solid var(--border)" }}>
               <h4 style={{ margin: 0 }}>Notifications</h4>
               {unreadCount > 0 && (
@@ -124,19 +121,46 @@ export default function NotificationBell() {
               <p style={{ padding: "1.5rem 1rem", textAlign: "center", color: "var(--secondary-foreground)", margin: 0 }}>No notifications yet.</p>
             ) : (
               <div style={{ display: "flex", flexDirection: "column" }}>
-                {notifications.map((n) => (
-                  <div key={n.id} style={{ 
-                    padding: "1rem", 
-                    borderBottom: "1px solid var(--border)",
-                    backgroundColor: n.isRead ? "transparent" : "var(--secondary)",
-                  }}>
-                    <strong style={{ display: "block", fontSize: "0.875rem", marginBottom: "0.25rem" }}>{n.title}</strong>
-                    <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--secondary-foreground)" }}>{n.message}</p>
-                    <span style={{ fontSize: "0.75rem", color: "var(--secondary-foreground)", display: "block", marginTop: "0.5rem" }}>
-                      {new Date(n.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                ))}
+                {notifications.map((n) => {
+                  const content = (
+                    <div style={{ 
+                      padding: "1rem", 
+                      borderBottom: "1px solid var(--border)",
+                      backgroundColor: n.isRead ? "transparent" : "var(--secondary)",
+                      display: "flex",
+                      gap: "0.75rem",
+                      alignItems: "flex-start",
+                      cursor: n.link ? "pointer" : "default"
+                    }}>
+                      {/* Unread red dot */}
+                      <div style={{
+                        minWidth: "8px",
+                        height: "8px",
+                        borderRadius: "50%",
+                        backgroundColor: n.isRead ? "transparent" : "#ef4444",
+                        marginTop: "0.35rem",
+                        flexShrink: 0
+                      }} />
+                      <div style={{ flex: 1 }}>
+                        <strong style={{ display: "block", fontSize: "0.875rem", marginBottom: "0.25rem", color: "var(--foreground)" }}>{n.title}</strong>
+                        <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--secondary-foreground)" }}>{n.message}</p>
+                        <span style={{ fontSize: "0.75rem", color: "var(--secondary-foreground)", display: "block", marginTop: "0.5rem" }}>
+                          {new Date(n.createdAt).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                  
+                  if (n.link) {
+                    return (
+                      <Link href={n.link} key={n.id} style={{ textDecoration: "none" }} onClick={() => setIsOpen(false)}>
+                        {content}
+                      </Link>
+                    )
+                  }
+                  
+                  return <div key={n.id}>{content}</div>;
+                })}
               </div>
             )}
           </div>

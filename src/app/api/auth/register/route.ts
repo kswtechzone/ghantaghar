@@ -51,7 +51,8 @@ export async function POST(req: Request) {
           data: admins.map(admin => ({
             userId: admin.id,
             title: "New Vendor Registered",
-            message: `Vendor ${name} (${email}) has joined the platform and is awaiting approval.`
+            message: `Vendor ${name} (${email}) has joined the platform and is awaiting approval.`,
+            link: "/admin/dashboard?tab=VENDORS"
           }))
         });
       }

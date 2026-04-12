@@ -45,7 +45,8 @@ export async function PATCH(req: Request) {
         title: `Account ${isApp ? "Approved!" : "Rejected"}`,
         message: `Your vendor account has been ${approvalStatus.toLowerCase()}. ${
           isApp ? "Your hotels are now live." : `Admin Feedback: ${adminFeedback || "Please contact support."}`
-        }`
+        }`,
+        link: "/dashboard/vendor"
       }
     });
 

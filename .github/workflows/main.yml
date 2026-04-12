@@ -7,6 +7,9 @@ on:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
     steps:
       - name: 🚚 Get latest code
@@ -22,16 +25,11 @@ jobs:
         run: npm install
 
       - name: 💎 Generate Prisma Client
-        # We provide the URL here to stop the 'Validation Error'
         run: npx prisma generate
-        env:
-          DATABASE_URL: postgresql://sanjay:Hourly1234@localhost:5432/hourlyplace
 
       - name: 🏗️ Build Project
-        # We provide the URL here because Next.js checks types during build
         run: npm run build
-        env:
-          DATABASE_URL: postgresql://sanjay:Hourly1234@localhost:5432/hourlyplace
+
 
       - name: 📂 Sync files via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
