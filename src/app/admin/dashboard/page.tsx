@@ -13,7 +13,7 @@ function TabSync({ onTabChange }: { onTabChange: (t: string) => void }) {
   return null;
 }
 
-function VendorRow({ vendor, onUpdate }: { vendor: any, onUpdate: () => void }) {
+function VendorRow({ vendor, onUpdate, setActiveTab }: { vendor: any, onUpdate: () => void, setActiveTab: (tab: string) => void }) {
   const [feedback, setFeedback] = useState("");
   const [loading, setLoading] = useState(false);
   
@@ -57,18 +57,27 @@ function VendorRow({ vendor, onUpdate }: { vendor: any, onUpdate: () => void }) 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      if(res.ok) onUpdate();
+      if (res.ok) {
+        onUpdate();
+        // If suspending via dropdown, navigate to archived tab
+        if (payload.status === "SUSPENDED") {
+          setActiveTab("ARCHIVED_HOTELS");
+        }
+      }
     } catch(err) { console.error(err); }
     setLoading(false);
   };
 
   const handleApproveDeletion = async () => {
     if (!hotel) return;
-    if (!confirm("Are you sure you want to suspend this hotel? It will be archived and hidden from public listings.")) return;
+    if (!confirm("Are you sure you want to archive this hotel? It will be hidden from public listings and moved to the Archived Hotels tab.")) return;
     setLoading(true);
     try {
       const res = await fetch(`/api/admin/hotels/${hotel.id}`, { method: "DELETE" });
-      if(res.ok) onUpdate();
+      if (res.ok) {
+        onUpdate();
+        setActiveTab("ARCHIVED_HOTELS");
+      }
     } catch(err) { console.error(err); }
     setLoading(false);
   };
@@ -323,7 +332,10 @@ export default function AdminDashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "APPROVED" })
       });
-      if (res.ok) fetchArchivedHotels();
+      if (res.ok) {
+        fetchArchivedHotels();
+        fetchVendors();
+      }
     } catch (err) { console.error(err); }
   };
 
@@ -451,15 +463,6 @@ export default function AdminDashboard() {
         <TabSync onTabChange={setActiveTab} />
       </Suspense>
       <h1 style={{ marginBottom: "2rem" }}>Admin Dashboard</h1>
-
-      {/* Compute counts */}
-      {(() => {
-        const pendingVendors = vendors.filter(v => v.approvalStatus === "PENDING").length;
-        const hotelRequests = vendors.reduce((acc, v) => acc + (v.hotels?.filter((h: any) => h.status === "PENDING").length || 0), 0);
-        const deletionRequests = vendors.reduce((acc, v) => acc + (v.hotels?.filter((h: any) => h.deletionRequest === true).length || 0), 0);
-        
-        const totalRequests = pendingVendors + hotelRequests + deletionRequests;
-      })()}
 
       <div style={{ display: "grid", gap: "2rem", gridTemplateColumns: "1fr 3fr" }}>
         <div className="card">
@@ -679,7 +682,7 @@ export default function AdminDashboard() {
                        return bReq - aReq;
                     })
                     .map(vendor => (
-                      <VendorRow key={vendor.id} vendor={vendor} onUpdate={() => { fetchVendors(); fetchArchivedHotels(); }} />
+                      <VendorRow key={vendor.id} vendor={vendor} onUpdate={() => { fetchVendors(); fetchArchivedHotels(); }} setActiveTab={setActiveTab} />
                     ))
                   )}
                 </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import NotificationBell from "./NotificationBell";
@@ -8,6 +8,20 @@ import NotificationBell from "./NotificationBell";
 export default function UserMenu({ user }: { user: any }) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    if (isOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isOpen]);
 
   // Derive dashboard link
   const dashboardLink = user.role === "ADMIN" ? "/admin/dashboard" : user.role === "VENDOR" ? "/dashboard/vendor" : "/dashboard/user";
@@ -26,6 +40,7 @@ export default function UserMenu({ user }: { user: any }) {
     <div 
       className="user-menu-container" 
       style={{ position: "relative" }}
+      ref={menuRef}
       onMouseEnter={() => setIsOpen(true)}
       onMouseLeave={() => setIsOpen(false)}
     >
@@ -96,6 +111,7 @@ export default function UserMenu({ user }: { user: any }) {
           <div style={{
             width: "200px",
             backgroundColor: "var(--card)",
+            color: "var(--card-foreground)",
             border: "1px solid var(--border)",
             borderRadius: "var(--radius)",
             boxShadow: "var(--shadow-md)",
@@ -104,7 +120,14 @@ export default function UserMenu({ user }: { user: any }) {
             flexDirection: "column"
           }}>
             <div className="nav-notification-mobile" style={{ borderBottom: "1px solid var(--border)" }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0.5rem 1rem" }}>
+              <div 
+                onClick={(e) => {
+                  // Find the bell button inside and click it
+                  const bellBtn = (e.currentTarget as HTMLElement).querySelector("button");
+                  if (bellBtn && e.target !== bellBtn) bellBtn.click();
+                }}
+                style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0.5rem 1rem", cursor: "pointer" }}
+              >
                 <span style={{ fontSize: "0.9rem", fontWeight: "bold" }}>Notifications</span>
                 <NotificationBell />
               </div>

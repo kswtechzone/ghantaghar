@@ -153,7 +153,18 @@ export default function NotificationBell() {
                   
                   if (n.link) {
                     return (
-                      <Link href={n.link} key={n.id} style={{ textDecoration: "none" }} onClick={() => setIsOpen(false)}>
+                      <Link href={n.link} key={n.id} style={{ textDecoration: "none" }} onClick={() => {
+                        setIsOpen(false);
+                        // Mark as read instantly in local state
+                        if (!n.isRead) {
+                          setNotifications(prev => prev.map(notif => notif.id === n.id ? { ...notif, isRead: true } : notif));
+                          // Persist to server
+                          fetch("/api/notifications", {
+                            method: "PATCH",
+                            body: JSON.stringify({ id: n.id })
+                          }).catch(console.error);
+                        }
+                      }}>
                         {content}
                       </Link>
                     )
