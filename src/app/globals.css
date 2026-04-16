@@ -884,7 +884,7 @@ a {
   flex-direction: column;
   flex-grow: 1;
   overflow: hidden;
-  line-height: 1.2; /* Tightened line height */
+  line-height: 1.4; /* Reverted to more breathable spacing */
 }
 
 .hotel-card h3, .hotel-card h4 {
@@ -903,11 +903,11 @@ a {
 
 @media (max-width: 640px) {
   .hotel-card-img-container {
-    height: 140px; /* Compact height for mobile 2-column */
+    height: 180px; /* Increased height for better visibility */
   }
 
   .hotel-card-body {
-    padding: 0.75rem;
+    padding: 1rem; /* Restored padding */
   }
 
   .hotel-card h3, .hotel-card h4 {

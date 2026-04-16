@@ -16,11 +16,22 @@ function SidebarContent({
   minRating, setMinRating,
   availableAmenities,
   selectedAmenities,
-  toggleAmenity
+  toggleAmenity,
+  isMobile = false,
+  onClearAll
 }: any) {
   return (
     <>
-      <h3 style={{ marginBottom: "1.5rem" }}>Filters & Sort</h3>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+        <h3 style={{ margin: 0 }}>Filters & Sort</h3>
+        <button 
+          onClick={onClearAll} 
+          className="btn btn-outline" 
+          style={{ padding: "0.25rem 0.5rem", fontSize: "0.75rem", color: "var(--primary)", borderColor: "var(--primary)" }}
+        >
+          Clear All
+        </button>
+      </div>
       
       <div style={{ marginBottom: "2rem" }}>
         <label className="label">Sort By</label>
@@ -80,22 +91,24 @@ function SidebarContent({
         </div>
       </div>
 
-      <div>
-        <label className="label">Amenities</label>
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", maxHeight: "300px", overflowY: "auto", paddingRight: "0.5rem" }}>
-          {availableAmenities.map((am: any) => (
-            <label key={am.id} style={{ display: "flex", alignItems: "center", gap: "0.75rem", cursor: "pointer", fontSize: "0.9rem" }}>
-              <input 
-                type="checkbox" 
-                checked={selectedAmenities.includes(am.id)}
-                onChange={() => toggleAmenity(am.id)}
-                style={{ width: "18px", height: "18px", accentColor: "var(--primary)" }}
-              />
-              {am.name}
-            </label>
-          ))}
+      {!isMobile && (
+        <div>
+          <label className="label">Amenities</label>
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", maxHeight: "300px", overflowY: "auto", paddingRight: "0.5rem" }}>
+            {availableAmenities.map((am: any) => (
+              <label key={am.id} style={{ display: "flex", alignItems: "center", gap: "0.75rem", cursor: "pointer", fontSize: "0.9rem" }}>
+                <input 
+                  type="checkbox" 
+                  checked={selectedAmenities.includes(am.id)}
+                  onChange={() => toggleAmenity(am.id)}
+                  style={{ width: "18px", height: "18px", accentColor: "var(--primary)" }}
+                />
+                {am.name}
+              </label>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 }
@@ -129,6 +142,15 @@ function SearchContent() {
   const [loading, setLoading] = useState(true);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+
+  const handleClearFilters = () => {
+    setSort("recent");
+    setPurposeId("");
+    setSelectedCountry("");
+    setSelectedDistrict("");
+    setMinRating(0);
+    setSelectedAmenities([]);
+  };
 
   const fetchHotels = async (searchLoc?: string) => {
     setLoading(true);
@@ -317,6 +339,8 @@ function SearchContent() {
             availableAmenities={availableAmenities}
             selectedAmenities={selectedAmenities}
             toggleAmenity={toggleAmenity}
+            isMobile={false}
+            onClearAll={handleClearFilters}
           />
         </aside>
 
@@ -338,6 +362,8 @@ function SearchContent() {
             availableAmenities={availableAmenities}
             selectedAmenities={selectedAmenities}
             toggleAmenity={toggleAmenity}
+            isMobile={true}
+            onClearAll={handleClearFilters}
           />
           <button onClick={() => setShowMobileFilters(false)} className="btn btn-primary" style={{ marginTop: "2rem", width: "100%", padding: "1rem" }}>Apply Filters</button>
         </div>
@@ -443,12 +469,12 @@ function SearchContent() {
                           </button>
                         </div>
                         <div className="hotel-card-body">
-                          <h4 style={{ margin: "0 0 0.15rem 0", fontSize: "1rem", lineHeight: "1.2" }}>{hotel.name}</h4>
-                          <p style={{ margin: "0 0 0.25rem 0", color: "var(--secondary-foreground)", fontSize: "0.75rem", display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                          <h4 style={{ margin: "0 0 0.25rem 0", fontSize: "1rem", lineHeight: "1.3" }}>{hotel.name}</h4>
+                          <p style={{ margin: "0 0 0.5rem 0", color: "var(--secondary-foreground)", fontSize: "0.75rem", display: "flex", alignItems: "center", gap: "0.25rem" }}>
                             📍 {hotel.location || (hotel.city ? `${hotel.city}, ${hotel.district ? `${hotel.district}, ` : ''}${hotel.country}` : '')}
                           </p>
                           
-                          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem" }}>
                             {reviewCount > 0 ? (
                               <div style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
                                 <span style={{ backgroundColor: "var(--success)", color: "white", padding: "0.1rem 0.4rem", borderRadius: "4px", fontSize: "0.7rem", fontWeight: "bold" }}>{avgRating}</span>
@@ -459,7 +485,7 @@ function SearchContent() {
                             )}
                           </div>
                           
-                          <div style={{ marginTop: "auto", borderTop: "1px solid var(--border-alpha)", paddingTop: "0.5rem", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <div style={{ marginTop: "auto", borderTop: "1px solid var(--border-alpha)", paddingTop: "0.75rem", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                             <span style={{ fontSize: "0.75rem", fontWeight: 500, color: "var(--primary)" }}>
                               {hotel.rooms?.length || 0} Room types
                             </span>
