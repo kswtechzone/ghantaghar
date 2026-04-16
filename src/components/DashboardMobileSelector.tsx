@@ -29,10 +29,11 @@ export default function DashboardMobileSelector({
   return (
     <div style={{ 
       position: "sticky", 
-      top: "0.5rem", 
+      top: "var(--header-height)", 
       zIndex: 51, 
       marginBottom: "1.5rem",
-      background: "var(--background)"
+      background: "var(--background)",
+      paddingTop: "0.5rem"
     }} className="mobile-only">
       <button 
         onClick={() => setIsOpen(!isOpen)}
@@ -48,7 +49,7 @@ export default function DashboardMobileSelector({
           border: "1px solid var(--border)",
           background: "var(--card)",
           zIndex: 51,
-          borderRadius: "var(--radius-lg)"
+          borderRadius: "var(--radius-xl)"
         }}
       >
         <span style={{ display: "flex", alignItems: "center", gap: "0.75rem", fontWeight: 600 }}>
@@ -93,7 +94,8 @@ export default function DashboardMobileSelector({
             flexDirection: "column",
             gap: "0.25rem",
             boxShadow: "var(--shadow-xl)",
-            border: "1px solid var(--border)"
+            border: "1px solid var(--border)",
+            borderRadius: "var(--radius-xl)"
           }}>
             {tabs.map(tab => {
               const count = tab.badgeKey ? badges[tab.badgeKey] : 0;
@@ -103,6 +105,7 @@ export default function DashboardMobileSelector({
                   onClick={() => {
                     setActiveTab(tab.id);
                     setIsOpen(false);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
                   className={`dashboard-tab-btn${activeTab === tab.id ? " active" : ""}`}
                   style={{ 
@@ -119,7 +122,7 @@ export default function DashboardMobileSelector({
                   {count > 0 && (
                     <span style={{ 
                       backgroundColor: tab.badgeColor || "var(--primary)", 
-                      color: "white", 
+                      color: tab.badgeColor ? "white" : "var(--primary-foreground)", 
                       borderRadius: "1rem", 
                       padding: "0.1rem 0.5rem", 
                       fontSize: "0.65rem", 

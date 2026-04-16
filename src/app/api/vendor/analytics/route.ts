@@ -20,6 +20,10 @@ export async function GET() {
       where: { hotel: { vendorId: vendor.id } }
     });
 
+    const blogsCount = await prisma.blog.count({
+      where: { vendorId: vendor.id }
+    });
+
     const bookings = await prisma.booking.findMany({
       where: { room: { hotel: { vendorId: vendor.id } } }
     });
@@ -49,7 +53,8 @@ export async function GET() {
       pendingBookings: pendingCount,
       acceptedBookings: acceptedCount,
       unfulfilledBookings: unfulfilledCount,
-      totalEarnings
+      totalEarnings,
+      blogsCount
     });
 
   } catch (error: any) {

@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useRef } from "react";
 
-export default function VendorBlogsTab() {
+import Link from "next/link";
+
+export default function VendorBlogsTab({ isAdmin = false }: { isAdmin?: boolean }) {
   const [blogs, setBlogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   
@@ -173,9 +175,27 @@ export default function VendorBlogsTab() {
                  </button>
                </div>
                
-               <p style={{ color: "var(--secondary-foreground)", fontSize: "0.85rem", marginBottom: "1rem" }}>
+               <p style={{ color: "var(--secondary-foreground)", fontSize: "0.85rem", marginBottom: "0.5rem" }}>
                  Published on {new Date(blog.createdAt).toLocaleDateString()}
                </p>
+                
+               {isAdmin && blog.vendor?.businessName && (
+                 <p style={{ margin: "0 0 1rem 0", fontSize: "0.85rem", fontWeight: 600, color: "var(--primary)" }}>
+                   Vendor: {blog.vendor.businessName}
+                 </p>
+               )}
+
+               {!isAdmin && blog.author?.name && (
+                 <p style={{ margin: "0 0 1rem 0", fontSize: "0.85rem", color: "var(--secondary-foreground)" }}>
+                   By: {blog.author.name}
+                 </p>
+               )}
+
+               <div style={{ marginBottom: "1.5rem" }}>
+                 <Link href={`/blog/${blog.id}`} target="_blank" className="btn btn-outline" style={{ fontSize: "0.75rem", padding: "0.4rem 1rem" }}>
+                   Read Full Article ↗
+                 </Link>
+               </div>
                
                <div style={{ whiteSpace: "pre-wrap", color: "var(--foreground)", lineHeight: 1.6 }}>
                  {blog.content}

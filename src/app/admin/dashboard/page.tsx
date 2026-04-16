@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import React, { useEffect, useState, Suspense } from "react";
 import ManageBlogsTab from "@/components/ManageBlogsTab";
 import { useSearchParams } from "next/navigation";
 import AdminOverviewTab from "./AdminOverviewTab";
@@ -13,7 +13,7 @@ import AdminLocationsTab from "./AdminLocationsTab";
 import AdminAmenitiesTab from "./AdminAmenitiesTab";
 import AdminPurposesTab from "./AdminPurposesTab";
 import AdminArchivedDataTab from "./AdminArchivedDataTab";
-import DashboardMobileSelector from "@/components/DashboardMobileSelector";
+import DashboardMobileSelector, { TabConfig } from "@/components/DashboardMobileSelector";
 
 
 function TabSync({ onTabChange }: { onTabChange: (t: string) => void }) {
@@ -25,7 +25,7 @@ function TabSync({ onTabChange }: { onTabChange: (t: string) => void }) {
   return null;
 }
 
-const ADMIN_TABS = [
+const ADMIN_TABS: TabConfig[] = [
   { id: "OVERVIEW", label: "Platform Overview", icon: "📊" },
   { id: "VENDORS", label: "Vendor Requests", icon: "🔔", badgeKey: "vendors_pending" },
   { id: "DELETIONS", label: "Deletion Requests", icon: "🛑", badgeKey: "deletions_pending", badgeColor: "#dc2626" },
@@ -35,7 +35,7 @@ const ADMIN_TABS = [
   { id: "LOCATIONS", label: "Manage Locations", icon: "🗺️" },
   { id: "AMENITIES", label: "Platform Amenities", icon: "✨" },
   { id: "PURPOSES", label: "Stay Purposes", icon: "📋" },
-  { id: "BLOGS", label: "Manage Blogs", icon: "✍️" },
+  { id: "BLOGS", label: "Manage Blogs", icon: "✍️", badgeKey: "blogs_count" },
   { id: "ARCHIVED_DATA", label: "Unified Archive", icon: "📦" },
 ];
 
@@ -45,10 +45,12 @@ const ADMIN_TABS = [
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("OVERVIEW"); // OVERVIEW, VENDORS, ALL_USERS, ALL_VENDORS, LOCATIONS, AMENITIES, PURPOSES
   const [analyticsData, setAnalyticsData] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
   const [vendors, setVendors] = useState<any[]>([]); // This is for registrations/pending
   const [allVendors, setAllVendors] = useState<any[]>([]); // This is the full directory
   const [users, setUsers] = useState<any[]>([]);
   const [verifications, setVerifications] = useState<any[]>([]);
+  const [blogs, setBlogs] = useState<any[]>([]);
 
   // Filter States
   const [userRoleFilter, setUserRoleFilter] = useState("ALL");
@@ -104,11 +106,16 @@ export default function AdminDashboard() {
 
   async function fetchAnalytics(skipLoading = false) {
     if (!skipLoading) setLoading(true);
+    setError(null);
     try {
       const res = await fetch("/api/admin/analytics", { cache: 'no-store' });
+      if (!res.ok) throw new Error("Failed to load platform analytics");
       const data = await res.json();
       if (!data.error) setAnalyticsData(data);
-    } catch (err) { console.error(err); }
+    } catch (err: any) { 
+      console.error(err);
+      if (!skipLoading) setError("Connectivity issue: Unable to load dashboard analytics.");
+    }
     if (!skipLoading) setLoading(false);
   }
 
@@ -126,9 +133,13 @@ export default function AdminDashboard() {
     if (!skipLoading) setLoading(true);
     try {
       const res = await fetch("/api/admin/vendors", { cache: 'no-store' });
+      if (!res.ok) throw new Error("Could not fetch vendor directory");
       const data = await res.json();
       if (Array.isArray(data)) setAllVendors(data);
-    } catch (err) { console.error(err); }
+    } catch (err: any) { 
+      console.error(err);
+      if (!skipLoading) setError("Unable to reach the vendor directory. Please check your connection.");
+    }
     if (!skipLoading) setLoading(false);
   }
 
@@ -140,6 +151,28 @@ export default function AdminDashboard() {
       if (Array.isArray(data)) setArchivedHotels(data);
     } catch (err) { console.error(err); }
     if (!skipLoading) setLoading(false);
+  }
+
+  async function fetchVerifications(skipLoading = false) {
+    if (!skipLoading) setLoading(true);
+    try {
+      const res = await fetch("/api/admin/verifications", { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) setVerifications(data);
+      }
+    } catch (err) { console.error(err); }
+    if (!skipLoading) setLoading(false);
+  }
+
+  async function fetchBlogs() {
+    try {
+      const res = await fetch("/api/blogs");
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) setBlogs(data);
+      }
+    } catch (err) { console.error(err); }
   }
 
   const handleRestoreVendor = async (vendorId: string) => {
@@ -172,6 +205,16 @@ export default function AdminDashboard() {
     }
   }, [activeTab]);
 
+  // Background polling for badge counts (vendors, verifications, blogs)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchVendors(true);
+      fetchVerifications(true);
+      fetchBlogs();
+    }, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
   async function fetchPurposes() {
     const res = await fetch("/api/stay-purposes");
     const data = await res.json();
@@ -194,16 +237,6 @@ export default function AdminDashboard() {
     } finally {
       setLoading(false);
     }
-  }
-
-  async function fetchVerifications(skipLoading = false) {
-    if (!skipLoading) setLoading(true);
-    try {
-      const res = await fetch("/api/admin/verifications", { cache: 'no-store' });
-      const data = await res.json();
-      if (Array.isArray(data)) setVerifications(data);
-    } catch (err) { console.error(err); }
-    if (!skipLoading) setLoading(false);
   }
 
   const handleCreatePurpose = async () => {
@@ -299,7 +332,8 @@ export default function AdminDashboard() {
       (v.hotels && v.hotels.some((h: any) => h.status === "PENDING"))
     ).length,
     deletions_pending: vendors.filter(v => v.deletionRequest).length,
-    verifications_pending: verifications.filter(v => v.verificationStatus === "PENDING").length
+    verifications_pending: verifications.filter(v => v.verificationStatus === "PENDING").length,
+    blogs_count: blogs.length
   };
 
   return (
@@ -321,112 +355,80 @@ export default function AdminDashboard() {
       <div className="dashboard-layout">
         {!isMobile && (
           <aside className="card dashboard-sidebar" style={{ padding: "0.75rem" }}>
-            <button 
-              onClick={() => setActiveTab("OVERVIEW")}
-              className={`dashboard-tab-btn${activeTab === "OVERVIEW" ? " active" : ""}`}
-              style={{ justifyContent: "flex-start" }}>
-              📊 Platform Overview
-            </button>
-            
-            <div style={{ borderTop: "1px solid var(--border)", margin: "0.5rem 0" }} />
+            {ADMIN_TABS.map((tab, index) => {
+              const count = tab.badgeKey ? badgeCounts[tab.badgeKey as keyof typeof badgeCounts] : 0;
+              const isActive = activeTab === tab.id;
+              
+              const btn = (
+                <button 
+                  key={tab.id}
+                  onClick={() => { setActiveTab(tab.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                  className={`dashboard-tab-btn${isActive ? " active" : ""}`}
+                  style={{ justifyContent: count > 0 ? "space-between" : "flex-start" }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                    {tab.icon} {tab.label}
+                  </span>
+                  {count > 0 && (
+                    <span style={{ 
+                      backgroundColor: tab.badgeColor || "var(--primary)", 
+                      color: tab.badgeColor ? "white" : "var(--primary-foreground)", 
+                      borderRadius: "1rem", 
+                      padding: "0.1rem 0.5rem", 
+                      fontSize: "0.65rem", 
+                      fontWeight: "bold" 
+                    }}>
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
 
-            <button 
-              onClick={() => setActiveTab("VENDORS")}
-              className={`dashboard-tab-btn${activeTab === "VENDORS" ? " active" : ""}`}
-              style={{ justifyContent: "space-between" }}>
-              <span style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>🔔 Vendor Requests</span>
-              {badgeCounts.vendors_pending > 0 && (
-                <span style={{ backgroundColor: "var(--primary)", color: "white", borderRadius: "1rem", padding: "0.1rem 0.5rem", fontSize: "0.65rem", fontWeight: "bold" }}>
-                  {badgeCounts.vendors_pending}
-                </span>
-              )}
-            </button>
-            
-            <button 
-              onClick={() => setActiveTab("DELETIONS")}
-              className={`dashboard-tab-btn${activeTab === "DELETIONS" ? " active" : ""}`}
-              style={{ justifyContent: "space-between" }}>
-              <span style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>🛑 Deletion Requests</span>
-              {badgeCounts.deletions_pending > 0 && (
-                <span style={{ backgroundColor: "#dc2626", color: "white", borderRadius: "1rem", padding: "0.1rem 0.5rem", fontSize: "0.65rem", fontWeight: "bold" }}>
-                  {badgeCounts.deletions_pending}
-                </span>
-              )}
-            </button>
-            
-            <button 
-              onClick={() => setActiveTab("ALL_USERS")}
-              className={`dashboard-tab-btn${activeTab === "ALL_USERS" ? " active" : ""}`}
-              style={{ justifyContent: "flex-start" }}>
-              👥 All Platform Users
-            </button>
-            
-            <button 
-              onClick={() => setActiveTab("ALL_VENDORS")}
-              className={`dashboard-tab-btn${activeTab === "ALL_VENDORS" ? " active" : ""}`}
-              style={{ justifyContent: "flex-start" }}>
-              🏢 Vendor Directory
-            </button>
-            
-            <button 
-              onClick={() => setActiveTab("VERIFICATIONS")}
-              className={`dashboard-tab-btn${activeTab === "VERIFICATIONS" ? " active" : ""}`}
-              style={{ justifyContent: "space-between" }}>
-              <span style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>🛡️ User Verifications</span>
-              {badgeCounts.verifications_pending > 0 && (
-                <span style={{ backgroundColor: "var(--primary)", color: "white", borderRadius: "1rem", padding: "0.1rem 0.5rem", fontSize: "0.65rem", fontWeight: "bold" }}>
-                  {badgeCounts.verifications_pending}
-                </span>
-              )}
-            </button>
-            
-            <button 
-              onClick={() => setActiveTab("LOCATIONS")}
-              className={`dashboard-tab-btn${activeTab === "LOCATIONS" ? " active" : ""}`}
-              style={{ justifyContent: "flex-start" }}>
-              🗺️ Manage Locations
-            </button>
-            
-            <button 
-              onClick={() => setActiveTab("AMENITIES")}
-              className={`dashboard-tab-btn${activeTab === "AMENITIES" ? " active" : ""}`}
-              style={{ justifyContent: "flex-start" }}>
-              ✨ Platform Amenities
-            </button>
-            
-            <button 
-              onClick={() => setActiveTab("PURPOSES")}
-              className={`dashboard-tab-btn${activeTab === "PURPOSES" ? " active" : ""}`}
-              style={{ justifyContent: "flex-start" }}>
-              📋 Stay Purposes
-            </button>
-            
-            <button 
-              onClick={() => setActiveTab("BLOGS")}
-              className={`dashboard-tab-btn${activeTab === "BLOGS" ? " active" : ""}`}
-              style={{ justifyContent: "flex-start" }}>
-              ✍️ Manage Blogs
-            </button>
-            
-            <button 
-              onClick={() => setActiveTab("ARCHIVED_DATA")}
-              className={`dashboard-tab-btn${activeTab === "ARCHIVED_DATA" ? " active" : ""}`}
-              style={{ justifyContent: "flex-start" }}>
-              📦 Unified Archive
-            </button>
+              // Add a divider after the first item (Overview)
+              if (index === 0) {
+                return (
+                  <React.Fragment key="overview-group">
+                    {btn}
+                    <div style={{ borderTop: "1px solid var(--border)", margin: "0.5rem 0" }} />
+                  </React.Fragment>
+                );
+              }
+              
+              return btn;
+            })}
           </aside>
         )}
 
         <div className="dashboard-content-area card" style={{ minHeight: "600px" }}>
-          {activeTab === "OVERVIEW" && (
-            <AdminOverviewTab
-              analyticsData={analyticsData}
-              loading={loading}
-              setActiveTab={setActiveTab}
-              hasMounted={hasMounted}
-              isMobile={isMobile}
-            />
-          )}
+          {error ? (
+            <div className="animate-fade-in" style={{ 
+              textAlign: "center", 
+              padding: "4rem 2rem",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "1.5rem"
+            }}>
+              <div style={{ fontSize: "3rem" }}>📡</div>
+              <h3 style={{ margin: 0 }}>Unable to load dashboard data</h3>
+              <p style={{ color: "var(--secondary-foreground)", maxWidth: "400px", margin: 0 }}>{error}</p>
+              <button 
+                onClick={() => { setError(null); refreshAllData(); }}
+                className="btn btn-primary"
+              >
+                🔄 Try Again
+              </button>
+            </div>
+          ) : (
+            <>
+              {activeTab === "OVERVIEW" && (
+                <AdminOverviewTab
+                  analyticsData={analyticsData}
+                  loading={loading}
+                  setActiveTab={setActiveTab}
+                  hasMounted={hasMounted}
+                  isMobile={isMobile}
+                />
+              )}
 
           {activeTab === "VENDORS" && (
             <AdminVendorRequestsTab
@@ -514,7 +516,9 @@ export default function AdminDashboard() {
             />
           )}
 
-          {activeTab === "BLOGS" && <ManageBlogsTab />}
+          {activeTab === "BLOGS" && (
+            <ManageBlogsTab isAdmin={true} />
+          )}
 
           {activeTab === "ARCHIVED_DATA" && (
             <AdminArchivedDataTab
@@ -526,6 +530,8 @@ export default function AdminDashboard() {
               fetchVendors={fetchVendors}
             />
           )}
+        </>
+      )}
 
         </div>
       </div>

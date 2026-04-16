@@ -64,6 +64,10 @@ export default function VendorOverviewTab({
               <span style={{ fontWeight: 600 }}>Total Rooms</span>
               <span style={{ fontSize: "1rem", fontWeight: "bold" }}>{analytics?.totalRooms || 0}</span>
             </div>
+            <div style={{ padding: "0.75rem 1rem", borderRadius: "var(--radius)", backgroundColor: "var(--secondary)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <span style={{ fontWeight: 600 }}>Published Blogs</span>
+              <span style={{ fontSize: "1rem", fontWeight: "bold" }}>{analytics?.blogsCount || 0}</span>
+            </div>
           </div>
 
           {(analytics?.unfulfilledBookings || 0) > 0 && (

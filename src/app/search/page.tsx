@@ -403,7 +403,7 @@ function SearchContent() {
                         flexDirection: "column"
                       }}
                     >
-                        <div className="hotel-card-img-container" style={{ height: "180px", position: "relative", overflow: "hidden" }}>
+                        <div className="hotel-card-img-container">
                           {coverImg ? (
                             <img 
                               src={coverImg} 
@@ -442,13 +442,13 @@ function SearchContent() {
                             {isFavorite ? "❤️" : "🤍"}
                           </button>
                         </div>
-                        <div style={{ padding: "1rem", flex: 1, display: "flex", flexDirection: "column" }}>
-                          <h4 style={{ margin: "0 0 0.25rem 0", fontSize: "1rem", lineHeight: "1.3" }}>{hotel.name}</h4>
-                          <p style={{ margin: "0 0 0.5rem 0", color: "var(--secondary-foreground)", fontSize: "0.75rem", display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                        <div className="hotel-card-body">
+                          <h4 style={{ margin: "0 0 0.15rem 0", fontSize: "1rem", lineHeight: "1.2" }}>{hotel.name}</h4>
+                          <p style={{ margin: "0 0 0.25rem 0", color: "var(--secondary-foreground)", fontSize: "0.75rem", display: "flex", alignItems: "center", gap: "0.25rem" }}>
                             📍 {hotel.location || (hotel.city ? `${hotel.city}, ${hotel.district ? `${hotel.district}, ` : ''}${hotel.country}` : '')}
                           </p>
                           
-                          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
                             {reviewCount > 0 ? (
                               <div style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
                                 <span style={{ backgroundColor: "var(--success)", color: "white", padding: "0.1rem 0.4rem", borderRadius: "4px", fontSize: "0.7rem", fontWeight: "bold" }}>{avgRating}</span>
@@ -459,7 +459,7 @@ function SearchContent() {
                             )}
                           </div>
                           
-                          <div style={{ marginTop: "auto", borderTop: "1px solid var(--border-alpha)", paddingTop: "0.75rem", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <div style={{ marginTop: "auto", borderTop: "1px solid var(--border-alpha)", paddingTop: "0.5rem", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                             <span style={{ fontSize: "0.75rem", fontWeight: 500, color: "var(--primary)" }}>
                               {hotel.rooms?.length || 0} Room types
                             </span>

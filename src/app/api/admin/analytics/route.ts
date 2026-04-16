@@ -15,7 +15,8 @@ export async function GET() {
       recentBookings,
       recentVendors,
       pendingVerificationsCount,
-      deletionRequestsCount
+      deletionRequestsCount,
+      blogsCount
     ] = await Promise.all([
       // 1. User breakdown
       prisma.user.findMany({ select: { role: true } }),
@@ -48,7 +49,8 @@ export async function GET() {
 
       // 6. Actionable items
       prisma.userDocument.count({ where: { verificationStatus: "PENDING" } }),
-      prisma.vendor.count({ where: { deletionRequest: true, isArchived: false } })
+      prisma.vendor.count({ where: { deletionRequest: true, isArchived: false } }),
+      prisma.blog.count()
     ]);
 
     // Aggregate User Stats
@@ -109,6 +111,7 @@ export async function GET() {
         activeVendors: activeVendorsCount,
         hotels: hotelStats,
         bookings: bookingStats,
+        blogs: blogsCount,
       },
       revenue: {
         actual: actualRevenue,

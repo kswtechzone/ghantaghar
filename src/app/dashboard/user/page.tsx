@@ -40,8 +40,8 @@ export default function UserDashboard() {
 
   useEffect(() => {
     setHasMounted(true);
-    
-    
+
+
     // Initial tab sync logic moved to TabSync component
 
 
@@ -50,10 +50,18 @@ export default function UserDashboard() {
     fetchDocuments();
     fetchProfile();
 
+    // Background polling for badge counts (bookings)
+    const interval = setInterval(() => {
+      fetchBookings();
+    }, 5000);
+
     const handleResize = () => setIsMobile(window.innerWidth < 1024);
     handleResize();
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      clearInterval(interval);
+    };
   }, []);
 
   const fetchBookings = async () => {
@@ -123,7 +131,7 @@ export default function UserDashboard() {
 
   const handlePayment = async (bookingId: string) => {
     if (!confirm("Are you sure you want to proceed with the payment?")) return;
-    
+
     setProcessingPayment(bookingId);
     try {
       const res = await fetch(`/api/bookings/${bookingId}/pay`, {
@@ -131,10 +139,10 @@ export default function UserDashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ paymentMethod: "USER_DASHBOARD" })
       });
-      
+
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Payment failed");
-      
+
       alert("Payment successful! Your stay is now confirmed.");
       fetchBookings(); // Refresh list
     } catch (err: any) {
@@ -154,17 +162,17 @@ export default function UserDashboard() {
       <Suspense fallback={null}>
         <TabSync onTabChange={setActiveTab} />
       </Suspense>
-      
+
       {/* Mobile Profile Header */}
       {hasMounted && isMobile && profileData && (
-        <div 
+        <div
           onClick={() => setActiveTab("PROFILE")}
-          className="card hoverable-card" 
-          style={{ 
-            marginBottom: "1.5rem", 
-            padding: "1rem", 
-            display: "flex", 
-            alignItems: "center", 
+          className="card hoverable-card"
+          style={{
+            marginBottom: "1.5rem",
+            padding: "1rem",
+            display: "flex",
+            alignItems: "center",
             gap: "1rem",
             backgroundColor: "var(--card)",
             cursor: "pointer"
@@ -198,23 +206,26 @@ export default function UserDashboard() {
       </div>
 
       {hasMounted && isMobile && (
-        <DashboardMobileSelector 
-          activeTab={activeTab} 
-          setActiveTab={setActiveTab} 
+        <DashboardMobileSelector
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
           tabs={USER_TABS}
           badges={badgeCounts}
         />
       )}
 
       <div className="dashboard-layout">
-        
+
         {/* Sidebar */}
         {!isMobile && (
           <aside className="card dashboard-sidebar" style={{ padding: "0.75rem" }}>
             {USER_TABS.map(tab => (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
                 className={`dashboard-tab-btn${activeTab === tab.id ? " active" : ""}`}
                 style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}
               >

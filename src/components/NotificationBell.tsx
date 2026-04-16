@@ -15,13 +15,52 @@ interface Notification {
 export default function NotificationBell() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [permission, setPermission] = useState<NotificationPermission>("default");
+
+  // Track unread count to show native notifications on increase
+  const [prevUnreadCount, setPrevUnreadCount] = useState(0);
+
+  const requestPermission = async () => {
+    if (!("Notification" in window)) return;
+    const result = await Notification.requestPermission();
+    setPermission(result);
+    if (result === "granted") {
+      // Play a test sound to "unlock" audio for the session
+      const audio = new Audio("https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3");
+      audio.volume = 0.5;
+      audio.play().catch(() => {});
+    }
+  };
+
 
   const fetchNotifications = async () => {
     try {
       const res = await fetch("/api/notifications");
       if (res.ok) {
         const data = await res.json();
+        const newUnread = data.filter((n: Notification) => !n.isRead);
+        const newCount = newUnread.length;
+
+        // If count increased, show native notification & play sound
+        if (newCount > prevUnreadCount) {
+          const latest = newUnread[0];
+          if (latest && Notification.permission === "granted") {
+            new window.Notification(latest.title, {
+              body: latest.message,
+              icon: "/logo.png" // Fallback icon
+            });
+
+            // Play sound
+            const audio = new Audio("https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3");
+            audio.play().catch(() => {
+              // Browser blocked audio because of no user interaction yet.
+              // This is a standard security feature and we catch it to avoid console spam.
+            });
+          }
+        }
+
         setNotifications(data);
+        setPrevUnreadCount(newCount);
       }
     } catch (err) {
       console.error(err);
@@ -29,12 +68,16 @@ export default function NotificationBell() {
   };
 
   useEffect(() => {
+    if ("Notification" in window) {
+      setPermission(Notification.permission);
+    }
+
     fetchNotifications();
     
-    // Rapid polling every 3 seconds for realtime without refresh
     const interval = setInterval(fetchNotifications, 3000);
     return () => clearInterval(interval);
-  }, []);
+  }, [prevUnreadCount]); // Dependency on count to ensure we have context for increases
+
 
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
@@ -107,14 +150,24 @@ export default function NotificationBell() {
             }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "1rem", borderBottom: "1px solid var(--border)" }}>
               <h4 style={{ margin: 0 }}>Notifications</h4>
-              {unreadCount > 0 && (
-                <button 
-                  onClick={markAllAsRead} 
-                  style={{ fontSize: "0.75rem", background: "transparent", border: "none", color: "var(--primary)", cursor: "pointer" }}
-                >
-                  Mark all read
-                </button>
-              )}
+              <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+                {permission === "default" && (
+                  <button 
+                    onClick={requestPermission} 
+                    style={{ fontSize: "0.75rem", background: "var(--primary)", color: "white", border: "none", padding: "0.25rem 0.5rem", borderRadius: "100px", cursor: "pointer" }}
+                  >
+                    Enable Desktop Alerts
+                  </button>
+                )}
+                {unreadCount > 0 && (
+                  <button 
+                    onClick={markAllAsRead} 
+                    style={{ fontSize: "0.75rem", background: "transparent", border: "none", color: "var(--primary)", cursor: "pointer" }}
+                  >
+                    Mark all read
+                  </button>
+                )}
+              </div>
             </div>
             
             {notifications.length === 0 ? (

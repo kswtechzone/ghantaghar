@@ -60,6 +60,14 @@ export default function AdminOverviewTab({
                 ⏳ Expected (Unpaid Stays)
               </div>
             </div>
+
+            <div onClick={() => setActiveTab("BLOGS")} style={{ padding: "1.5rem", borderRadius: "var(--radius)", backgroundColor: "rgba(168, 85, 247, 0.05)", border: "1px solid var(--border)", cursor: "pointer" }} className="hoverable-card">
+              <span style={{ fontSize: "0.75rem", color: "#9333ea", fontWeight: "bold", textTransform: "uppercase" }}>Platform Content</span>
+              <h2 style={{ margin: "0.5rem 0 0.5rem 0", fontSize: "2rem", color: "#7e22ce" }}>{analyticsData?.counts?.blogs || 0} Articles</h2>
+              <div style={{ fontSize: "0.85rem", color: "#9333ea" }}>
+                ✍️ Published Blog Posts
+              </div>
+            </div>
           </div>
 
           {/* Pending Actions & Activity Feed */}
@@ -68,7 +76,7 @@ export default function AdminOverviewTab({
             <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
               <h3 style={{ margin: 0, fontSize: "1.1rem" }}>Administrative Tasks</h3>
               
-              <div onClick={() => setActiveTab("VERIFICATIONS")} className="card hoverable-card" style={{ padding: "1.25rem", cursor: "pointer", borderLeft: analyticsData?.pendingActions?.verifications > 0 ? "4px solid var(--primary)" : "4px solid var(--border)" }}>
+              <div onClick={() => { setActiveTab("VERIFICATIONS"); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="card hoverable-card" style={{ padding: "1.25rem", cursor: "pointer", borderLeft: analyticsData?.pendingActions?.verifications > 0 ? "4px solid var(--primary)" : "4px solid var(--border)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span style={{ fontWeight: 600 }}>ID Verifications</span>
                   <span style={{ 
@@ -79,7 +87,7 @@ export default function AdminOverviewTab({
                 <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.8rem", color: "var(--secondary-foreground)" }}>Docs awaiting identity check</p>
               </div>
 
-              <div onClick={() => setActiveTab("VENDORS")} className="card hoverable-card" style={{ padding: "1.25rem", cursor: "pointer", borderLeft: analyticsData?.counts?.hotels?.pending > 0 ? "4px solid #f59e0b" : "4px solid var(--border)" }}>
+              <div onClick={() => { setActiveTab("VENDORS"); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="card hoverable-card" style={{ padding: "1.25rem", cursor: "pointer", borderLeft: analyticsData?.counts?.hotels?.pending > 0 ? "4px solid #f59e0b" : "4px solid var(--border)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span style={{ fontWeight: 600 }}>Pending Setups</span>
                   <span style={{ 
@@ -90,7 +98,7 @@ export default function AdminOverviewTab({
                 <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.8rem", color: "var(--secondary-foreground)" }}>New vendors and hotels</p>
               </div>
 
-              <div onClick={() => setActiveTab("DELETIONS")} className="card hoverable-card" style={{ padding: "1.25rem", cursor: "pointer", borderLeft: analyticsData?.pendingActions?.deletions > 0 ? "4px solid #dc2626" : "4px solid var(--border)" }}>
+              <div onClick={() => { setActiveTab("DELETIONS"); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="card hoverable-card" style={{ padding: "1.25rem", cursor: "pointer", borderLeft: analyticsData?.pendingActions?.deletions > 0 ? "4px solid #dc2626" : "4px solid var(--border)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span style={{ fontWeight: 600, color: "#dc2626" }}>Deletion Requests</span>
                   <span style={{ 

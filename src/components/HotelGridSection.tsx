@@ -28,7 +28,7 @@ export default function HotelGridSection({ title, tabs, sort }: HotelGridSection
       .then(res => res.json())
       .then(data => {
         if(Array.isArray(data)) {
-          setHotels(data.slice(0, 8)); // Show top 8 for the grid (2 rows of 4)
+          setHotels(data.slice(0, 12)); // Allow up to 12 for 3 rows of 4
         }
         setLoading(false);
       })
@@ -152,7 +152,7 @@ export default function HotelGridSection({ title, tabs, sort }: HotelGridSection
                  }}
                >
                   {/* Card Image */}
-                  <div className="hotel-card-img-container" style={{ height: "240px", width: "100%" }}>
+                  <div className="hotel-card-img-container">
                     <img 
                       src={coverImg} 
                       alt={hotel.name}
@@ -182,9 +182,9 @@ export default function HotelGridSection({ title, tabs, sort }: HotelGridSection
                     </button>
                   </div>
                   {/* Card Body */}
-                  <div style={{ padding: "0.85rem 1rem", display: "flex", flexDirection: "column", flexGrow: 1 }}>
-                    <h3 style={{ fontSize: "1.15rem", margin: "0 0 0.25rem 0", color: "var(--foreground)", lineHeight: "1.3" }}>{hotel.name}</h3>
-                    <p style={{ color: "var(--secondary-foreground)", fontSize: "var(--text-sm)", margin: "0 0 0.5rem 0" }}>
+                  <div className="hotel-card-body">
+                    <h3 style={{ fontSize: "1.15rem", margin: "0 0 0.15rem 0", color: "var(--foreground)", lineHeight: "1.2" }}>{hotel.name}</h3>
+                    <p style={{ color: "var(--secondary-foreground)", fontSize: "var(--text-sm)", margin: "0 0 0.25rem 0" }}>
                       📍 {(() => {
                         const toTitleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase());
                         const city = hotel.city || hotel.location || "";
@@ -193,7 +193,7 @@ export default function HotelGridSection({ title, tabs, sort }: HotelGridSection
                       })()}
                     </p>
                     
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
                       {reviewCount > 0 ? (
                         <>
                           <span style={{ color: "#FBBF24", fontSize: "1rem" }}>⭐ {avgRating}</span>
@@ -204,7 +204,7 @@ export default function HotelGridSection({ title, tabs, sort }: HotelGridSection
                       )}
                     </div>
 
-                    <div style={{ margin: "0 0 0.75rem 0", color: "var(--foreground)", display: "flex", alignItems: "baseline", gap: "0.25rem" }}>
+                    <div style={{ margin: "0 0 0.5rem 0", color: "var(--foreground)", display: "flex", alignItems: "baseline", gap: "0.25rem" }}>
                       {bestOffer ? (
                         <>
                           <span style={{ fontSize: "0.75rem", color: "var(--secondary-foreground)", fontWeight: "normal" }}>Starting from</span>

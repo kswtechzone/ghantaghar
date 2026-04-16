@@ -107,8 +107,61 @@ export default function BookingForm({
       </div>
     );
   }
+  const isSelected = (val: string) => {
+    if (val === "long") return parseInt(duration) >= 24;
+    return duration === val;
+  };
+
+  const Tile = ({ val, label, price }: { val: string, label: string, price: number }) => (
+    <div 
+      onClick={() => {
+        if (val === "long") {
+          setDuration("24hr");
+          if(!checkOutDate) {
+            const d = new Date(checkInDate);
+            d.setDate(d.getDate() + 1);
+            setCheckOutDate(d.toISOString().split('T')[0]);
+          }
+        } else {
+          setDuration(val);
+        }
+      }}
+      style={{ 
+        flex: 1,
+        minWidth: "100px",
+        padding: "1rem", 
+        border: isSelected(val) ? "2px solid var(--primary)" : "1px solid var(--border)", 
+        borderRadius: "var(--radius-xl)", 
+        textAlign: "center",
+        cursor: "pointer",
+        backgroundColor: isSelected(val) ? "rgba(var(--primary-rgb), 0.05)" : "var(--card)",
+        transition: "all 0.2s ease",
+        transform: isSelected(val) ? "scale(1.02)" : "scale(1)",
+        boxShadow: isSelected(val) ? "var(--shadow-md)" : "none",
+        position: "relative"
+      }}
+      className="hoverable-card"
+    >
+      {isSelected(val) && (
+        <span style={{ position: "absolute", top: "-10px", right: "-10px", backgroundColor: "var(--primary)", color: "white", borderRadius: "50%", width: "20px", height: "20px", fontSize: "0.75rem", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          ✓
+        </span>
+      )}
+      <p style={{ margin: "0 0 0.5rem 0", fontSize: "0.875rem", color: isSelected(val) ? "var(--primary)" : "var(--secondary-foreground)", fontWeight: isSelected(val) ? "bold" : "normal" }}>{label}</p>
+      <p style={{ margin: 0, fontWeight: "bold", fontSize: "1.25rem", color: isSelected(val) ? "var(--primary)" : "inherit" }}>${price}{val === "long" ? "/day" : ""}</p>
+    </div>
+  );
+
   return (
     <form onSubmit={handleBook} style={{ display: "flex", flexDirection: "column", gap: "1.5rem", width: "100%" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(100px, 1fr))", gap: "1rem", marginBottom: "0.5rem" }}>
+        {pricing.price3hr > 0 && <Tile val="3hr" label="3 Hours" price={pricing.price3hr} />}
+        {pricing.price6hr > 0 && <Tile val="6hr" label="6 Hours" price={pricing.price6hr} />}
+        {pricing.price12hr > 0 && <Tile val="12hr" label="12 Hours" price={pricing.price12hr} />}
+        {pricing.price24hr > 0 && <Tile val="long" label="Long Stay" price={pricing.price24hr} />}
+      </div>
+
+
       <style>{`
         @keyframes slideDown {
           from { opacity: 0; transform: translateY(-10px); }
@@ -119,10 +172,11 @@ export default function BookingForm({
         }
       `}</style>
       <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", alignItems: "flex-end" }}>
-        <div style={{ flex: 1, minWidth: "150px" }}>
+        <div style={{ flex: 1, minWidth: "150px", display: "none" }}> {/* Hidden dropdown, tiles used for selection */}
           <label style={{ display: "block", marginBottom: "0.5rem", fontSize: "0.875rem", fontWeight: 500 }}>
             {parseInt(duration) < 24 ? "Duration" : "Selection Mode"}
           </label>
+
           <select 
             className="input" 
             value={parseInt(duration) < 24 ? duration : "long"} 

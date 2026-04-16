@@ -27,7 +27,10 @@ export default async function RootLayout({
           position: "sticky",
           top: 0,
           zIndex: 50,
-          boxShadow: "var(--shadow-md)"
+          boxShadow: "var(--shadow-md)",
+          height: "var(--header-height)",
+          display: "flex",
+          alignItems: "center"
         }}>
           <div className="container" style={{ 
             display: "flex", 

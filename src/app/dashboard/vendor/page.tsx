@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import React, { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import ManageBlogsTab from "@/components/ManageBlogsTab";
 import VendorOverviewTab from "./VendorOverviewTab";
@@ -8,7 +8,7 @@ import VendorBookingsTab from "./VendorBookingsTab";
 import VendorReviewsTab from "./VendorReviewsTab";
 import VendorPropertyTab from "./VendorPropertyTab";
 import VendorProfileTab from "./VendorProfileTab";
-import DashboardMobileSelector from "@/components/DashboardMobileSelector";
+import DashboardMobileSelector, { TabConfig } from "@/components/DashboardMobileSelector";
 
 
 function TabSync({ onTabChange }: { onTabChange: (t: string) => void }) {
@@ -20,12 +20,12 @@ function TabSync({ onTabChange }: { onTabChange: (t: string) => void }) {
   return null;
 }
 
-const VENDOR_TABS = [
+const VENDOR_TABS: TabConfig[] = [
   { id: "OVERVIEW", label: "Overview", icon: "📊" },
   { id: "PROPERTY", label: "My Hotel", icon: "🏨" },
   { id: "BOOKINGS", label: "Bookings", icon: "📋", badgeKey: "pending_bookings" },
   { id: "REVIEWS", label: "Reviews", icon: "📝" },
-  { id: "BLOGS", label: "Blogs", icon: "✍️" },
+  { id: "BLOGS", label: "Blogs", icon: "✍️", badgeKey: "blogs_count" },
   { id: "PROFILE", label: "Profile", icon: "👤" },
 ];
 
@@ -80,7 +80,9 @@ export default function VendorDashboard() {
   // Layout tabs
   const [activeTab, setActiveTab] = useState("OVERVIEW"); // OVERVIEW, PROPERTY, BOOKINGS, REVIEWS
   const [analytics, setAnalytics] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
   const [reviews, setReviews] = useState<any[]>([]);
+  const [blogs, setBlogs] = useState<any[]>([]);
   const [loadingAnalytics, setLoadingAnalytics] = useState(true);
   const [bookings, setBookings] = useState<any[]>([]);
   const [loadingBookings, setLoadingBookings] = useState(false);
@@ -105,6 +107,11 @@ export default function VendorDashboard() {
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data)) setHotels(data);
+        else if (data.error) setError(data.error);
+        setLoading(false);
+      }).catch(err => {
+        console.error(err);
+        setError("Unable to connect to your property records.");
         setLoading(false);
       });
   };
@@ -152,6 +159,14 @@ export default function VendorDashboard() {
       });
   };
 
+  const fetchBlogs = () => {
+    fetch("/api/blogs")
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data)) setBlogs(data);
+      }).catch(err => console.error(err));
+  };
+
   useEffect(() => {
     setHasMounted(true);
 
@@ -165,29 +180,56 @@ export default function VendorDashboard() {
     fetchAmenities();
     fetchPurposes();
     fetchDocuments();
+    fetchVendorBookings();
+    fetchBlogs();
+
+    // Background polling for badge counts (bookings, blogs)
+    const interval = setInterval(() => {
+      fetchVendorBookings();
+      fetchBlogs();
+    }, 5000);
 
     const handleResize = () => setIsMobile(window.innerWidth < 1024);
     handleResize();
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      clearInterval(interval);
+    };
   }, []);
 
   const fetchVendorBookings = () => {
     setLoadingBookings(true);
     fetch("/api/vendor/bookings")
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) throw new Error("Connection lost: Unable to fetch bookings.");
+        return res.json();
+      })
       .then(data => {
         if (Array.isArray(data)) setBookings(data);
+        setLoadingBookings(false);
+      })
+      .catch(err => {
+        console.error(err);
         setLoadingBookings(false);
       });
   };
 
   const fetchAnalytics = () => {
     setLoadingAnalytics(true);
+    setError(null);
     fetch("/api/vendor/analytics")
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) throw new Error("Dashboard data currently unavailable.");
+        return res.json();
+      })
       .then(data => {
         setAnalytics(data);
+        setLoadingAnalytics(false);
+      })
+      .catch(err => {
+        console.error(err);
+        setError(err.message);
         setLoadingAnalytics(false);
       });
   };
@@ -599,7 +641,8 @@ export default function VendorDashboard() {
   };
 
   const badgeCounts = {
-    pending_bookings: bookings.filter(b => b.status === "PENDING").length
+    pending_bookings: bookings.filter(b => b.status === "PENDING").length,
+    blogs_count: blogs.length
   };
 
   return (
@@ -663,19 +706,46 @@ export default function VendorDashboard() {
         {/* Sidebar */}
         {!isMobile && (
           <div className="card dashboard-sidebar" style={{ padding: "0.75rem" }}>
-            <button onClick={() => setActiveTab("OVERVIEW")} className={`dashboard-tab-btn${activeTab === "OVERVIEW" ? " active" : ""}`}>📊 Overview</button>
-            <button onClick={() => setActiveTab("PROPERTY")} className={`dashboard-tab-btn${activeTab === "PROPERTY" ? " active" : ""}`}>🏨 My Hotel</button>
-            <button onClick={() => setActiveTab("BOOKINGS")} className={`dashboard-tab-btn${activeTab === "BOOKINGS" ? " active" : ""}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <span>📋 Bookings</span>
-              {badgeCounts.pending_bookings > 0 && (
-                <span style={{ backgroundColor: "var(--primary)", color: "white", borderRadius: "1rem", padding: "0.1rem 0.5rem", fontSize: "0.65rem", fontWeight: "bold" }}>
-                  {badgeCounts.pending_bookings}
-                </span>
-              )}
-            </button>
-            <button onClick={() => setActiveTab("REVIEWS")} className={`dashboard-tab-btn${activeTab === "REVIEWS" ? " active" : ""}`}>📝 Reviews</button>
-            <button onClick={() => setActiveTab("BLOGS")} className={`dashboard-tab-btn${activeTab === "BLOGS" ? " active" : ""}`}>✍️ Blogs</button>
-            <button onClick={() => setActiveTab("PROFILE")} className={`dashboard-tab-btn${activeTab === "PROFILE" ? " active" : ""}`}>👤 Profile</button>
+            {VENDOR_TABS.map((tab, index) => {
+              const count = tab.badgeKey ? (badgeCounts as any)[tab.badgeKey] : 0;
+              const isActive = activeTab === tab.id;
+              
+              const btn = (
+                <button 
+                  key={tab.id}
+                  onClick={() => { setActiveTab(tab.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                  className={`dashboard-tab-btn${isActive ? " active" : ""}`}
+                  style={{ justifyContent: count > 0 ? "space-between" : "flex-start" }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                    {tab.icon} {tab.label}
+                  </span>
+                  {count > 0 && (
+                    <span style={{ 
+                      backgroundColor: tab.badgeColor || "var(--primary)", 
+                      color: tab.badgeColor ? "white" : "var(--primary-foreground)", 
+                      borderRadius: "1rem", 
+                      padding: "0.1rem 0.5rem", 
+                      fontSize: "0.65rem", 
+                      fontWeight: "bold" 
+                    }}>
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+
+              // Add divider after Overview
+              if (index === 0) {
+                return (
+                  <React.Fragment key="overview-group">
+                    {btn}
+                    <div style={{ borderTop: "1px solid var(--border)", margin: "0.5rem 0" }} />
+                  </React.Fragment>
+                );
+              }
+              
+              return btn;
+            })}
           </div>
         )}
 
@@ -742,15 +812,38 @@ export default function VendorDashboard() {
                 </div>
               )}
 
-              {activeTab === "OVERVIEW" && (
-                <VendorOverviewTab
-                  analytics={analytics}
-                  loadingAnalytics={loadingAnalytics}
-                  fetchAnalytics={fetchAnalytics}
-                />
-              )}
+              {error ? (
+                <div className="card animate-fade-in" style={{ 
+                  textAlign: "center", 
+                  padding: "4rem 2rem",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: "1.5rem",
+                  backgroundColor: "rgba(239, 68, 68, 0.02)",
+                  border: "1px solid rgba(239, 68, 68, 0.1)"
+                }}>
+                  <div style={{ fontSize: "3rem" }}>🛰️</div>
+                  <h3 style={{ margin: 0 }}>Dashboard Connectivity Issue</h3>
+                  <p style={{ color: "var(--secondary-foreground)", maxWidth: "400px", margin: 0 }}>{error}</p>
+                  <button 
+                    onClick={() => { setError(null); fetchAnalytics(); fetchHotels(); }}
+                    className="btn btn-primary"
+                  >
+                    🔄 Try Again
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {activeTab === "OVERVIEW" && (
+                    <VendorOverviewTab
+                      analytics={analytics}
+                      loadingAnalytics={loadingAnalytics}
+                      fetchAnalytics={fetchAnalytics}
+                    />
+                  )}
 
-              {activeTab === "BLOGS" && <ManageBlogsTab />}
+              {activeTab === "BLOGS" && <ManageBlogsTab isAdmin={false} />}
 
               {activeTab === "BOOKINGS" && (
                 <VendorBookingsTab
@@ -860,7 +953,9 @@ export default function VendorDashboard() {
               )}
             </>
           )}
-        </div>
+        </>
+      )}
+    </div>
       </div>
     </div>
   );
