@@ -20,7 +20,9 @@ export async function GET() {
         vendorProfile: {
           select: {
             businessName: true,
-            approvalStatus: true
+            approvalStatus: true,
+            isArchived: true,
+            deletionRequest: true
           }
         }
       }
@@ -108,7 +110,9 @@ export async function PUT(req: Request) {
         vendorProfile: {
           select: {
             businessName: true,
-            approvalStatus: true
+            approvalStatus: true,
+            isArchived: true,
+            deletionRequest: true
           }
         }
       }

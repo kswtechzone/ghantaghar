@@ -10,7 +10,7 @@ export async function GET() {
       where: { userId: session.userId }
     });
 
-    if (!vendor) return NextResponse.json({ error: "Vendor profile not found" }, { status: 404 });
+    if (!vendor) return NextResponse.json([]);
 
     const hotels = await prisma.hotel.findMany({
       where: { vendorId: vendor.id },
@@ -71,6 +71,20 @@ export async function POST(req: Request) {
     });
 
     if (!vendor) return NextResponse.json({ error: "Vendor profile not found" }, { status: 404 });
+
+    // Enforce: Vendors with a suspended property cannot create more than 1 property total
+    const existingHotels = await prisma.hotel.findMany({
+      where: { vendorId: vendor.id }
+    });
+
+    const hasSuspended = existingHotels.some(h => h.status === "SUSPENDED");
+
+    if (hasSuspended) {
+      return NextResponse.json(
+        { error: "Your account has suspended properties. You cannot create new listings until the suspension is resolved." }, 
+        { status: 403 }
+      );
+    }
 
     // Handle Cover Image Upload
     let coverImage = null;

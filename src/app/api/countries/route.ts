@@ -12,7 +12,11 @@ export async function GET() {
     // Also get unique countries from Hotel table (just in case some aren't in the location table yet)
     const hotels = await prisma.hotel.findMany({
       select: { country: true },
-      where: { country: { not: null } },
+      where: { 
+        country: { not: null },
+        status: "APPROVED",
+        vendor: { is: { approvalStatus: "APPROVED", isArchived: false } }
+      },
       distinct: ['country']
     });
 

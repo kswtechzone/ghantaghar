@@ -19,7 +19,13 @@ export default async function HotelDetails({
   searchParams 
 }: { 
   params: Promise<{ id: string }>,
-  searchParams: Promise<{ checkin?: string }>
+  searchParams: Promise<{ 
+    checkin?: string; 
+    checkinTime?: string; 
+    duration?: string; 
+    checkout?: string; 
+    purposeId?: string; 
+  }>
 }) {
   // Wait for params in nextjs 15
   const paramData = await params;
@@ -34,7 +40,7 @@ export default async function HotelDetails({
     where: { 
       id: paramData.id,
       status: "APPROVED",
-      vendor: { approvalStatus: "APPROVED" }
+      vendor: { is: { approvalStatus: "APPROVED", isArchived: false } }
     },
     include: {
       reviews: {
@@ -61,20 +67,20 @@ export default async function HotelDetails({
   return (
     <div className="container animate-fade-in" style={{ padding: "3rem 1rem" }}>
       <div style={{ marginBottom: "3rem" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "1rem" }}>
-          <h1 style={{ fontSize: "2.5rem", marginBottom: "0.5rem" }}>{hotel.name}</h1>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "1rem", flexWrap: "wrap" }}>
+          <h1 style={{ fontSize: "clamp(1.5rem, 5vw, 2.5rem)", marginBottom: "0.5rem" }}>{hotel.name}</h1>
           <FavoriteButton hotelId={hotel.id} />
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap", marginBottom: "2rem" }}>
-          <p style={{ color: "var(--secondary-foreground)", fontSize: "1.1rem", margin: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap", marginBottom: "1.5rem" }}>
+          <p style={{ color: "var(--secondary-foreground)", fontSize: "clamp(0.85rem, 3vw, 1.1rem)", margin: 0 }}>
             📍 {hotel.street ? `${hotel.street}, ` : ''}{hotel.city}, {hotel.district ? `${hotel.district}, ` : ''}{hotel.country} {hotel.zipCode}
           </p>
         </div>
         
         {hotel.hotelAmenities && hotel.hotelAmenities.length > 0 && (
-          <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", marginBottom: "2rem" }}>
+          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "2rem" }}>
             {hotel.hotelAmenities.map((aMap: any) => (
-              <span key={aMap.id} style={{ padding: "0.25rem 0.75rem", backgroundColor: "var(--accent)", color: "white", borderRadius: "1rem", fontSize: "0.85rem", fontWeight: "bold" }}>
+              <span key={aMap.id} style={{ padding: "0.2rem 0.5rem", backgroundColor: "var(--accent)", color: "white", borderRadius: "100px", fontSize: "clamp(0.7rem, 2.5vw, 0.85rem)", fontWeight: "bold" }}>
                 ✓ {aMap.amenity.name}
               </span>
             ))}

@@ -11,7 +11,10 @@ export default async function Home() {
   try {
     // Fetch ALL APPROVED hotels to determine the best cities by actual guest ratings
     hotels = (await prisma.hotel.findMany({
-      where: { status: "APPROVED" } as any,
+      where: { 
+        status: "APPROVED",
+        vendor: { is: { approvalStatus: "APPROVED", isArchived: false } }
+      } as any,
       include: { reviews: true } as any
     })) as any[];
   } catch (error) {

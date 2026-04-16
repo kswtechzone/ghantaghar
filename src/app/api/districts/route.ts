@@ -27,7 +27,9 @@ export async function GET(req: Request) {
         select: { district: true },
         where: { 
           country: countryName,
-          district: { not: null } 
+          district: { not: null },
+          status: "APPROVED",
+          vendor: { is: { approvalStatus: "APPROVED", isArchived: false } }
         },
         distinct: ['district']
       });

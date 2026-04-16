@@ -12,7 +12,7 @@ export async function GET(req: Request) {
 
     // Build filter conditionally
     const whereClause: any = {
-      vendor: { approvalStatus: "APPROVED" },
+      vendor: { is: { approvalStatus: "APPROVED", isArchived: false } },
       status: "APPROVED"
     };
 

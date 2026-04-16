@@ -49,28 +49,50 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "Document not found" }, { status: 404 });
     }
 
-    // Update document status
-    const updatedDoc = await prisma.userDocument.update({
-      where: { id: documentId },
-      data: { verificationStatus: status }
+    // Update models atomically
+    const finalDoc = await prisma.$transaction(async (tx) => {
+      // Update document status
+      const ud = await tx.userDocument.update({
+        where: { id: documentId },
+        data: { verificationStatus: status }
+      });
+
+      if (status === "APPROVED") {
+        await tx.user.update({
+          where: { id: doc.userId },
+          data: { isVerified: true }
+        });
+        await tx.vendor.updateMany({
+          where: { userId: doc.userId },
+          data: { approvalStatus: "APPROVED" }
+        });
+      } else if (status === "REJECTED") {
+        await tx.user.update({
+          where: { id: doc.userId },
+          data: { isVerified: false }
+        });
+        await tx.vendor.updateMany({
+          where: { userId: doc.userId },
+          data: { approvalStatus: "REJECTED" }
+        });
+      }
+      return ud;
     });
 
-    // If approved, mark the user as verified
-    if (status === "APPROVED") {
-      await prisma.user.update({
-        where: { id: doc.userId },
-        data: { isVerified: true }
-      });
-    } else if (status === "REJECTED") {
-        // If rejected, ensure user is NOT verified (safety check)
-        await prisma.user.update({
-            where: { id: doc.userId },
-            data: { isVerified: false }
-        });
-    }
+    // Create notification for the user
+    await prisma.notification.create({
+      data: {
+        userId: doc.userId,
+        title: `Identification ${status === "APPROVED" ? "Verified" : "Rejected"}`,
+        message: `Your identification document (${doc.documentType}) has been ${status.toLowerCase()} by the admin.`,
+        link: "/profile"
+      }
+    });
 
-    return NextResponse.json({ message: "Verification status updated", document: updatedDoc });
+    return NextResponse.json({ message: "Verification status updated", document: finalDoc });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 401 });
+    console.error("[Verifications PATCH Error]:", error);
+    const status = error.message === "Unauthorized" || error.message === "Forbidden" ? 401 : 500;
+    return NextResponse.json({ error: error.message }, { status });
   }
 }

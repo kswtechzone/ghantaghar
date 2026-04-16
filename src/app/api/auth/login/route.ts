@@ -25,7 +25,25 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
     }
 
-    const token = signToken({ userId: user.id, role: user.role });
+    let currentRole = user.role;
+
+    // Security Check: If they are a VENDOR, ensure they have a valid business profile
+    if (currentRole === "VENDOR") {
+      const vendorProfile = await prisma.vendor.findUnique({
+        where: { userId: user.id }
+      });
+
+      if (!vendorProfile || vendorProfile.isArchived) {
+        // Downgrade if profile is missing or archived
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { role: "USER" }
+        });
+        currentRole = "USER";
+      }
+    }
+
+    const token = signToken({ userId: user.id, role: currentRole });
 
     // Track login location (IP-based)
     const headersList = req.headers;

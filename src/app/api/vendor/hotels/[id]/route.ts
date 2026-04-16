@@ -60,39 +60,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     if (!hotel) return NextResponse.json({ error: "Hotel not found" }, { status: 404 });
 
-    // Handle deletion request (allowed for approved vendors)
+    // Note: Hotel-level deletion requests are deprecated. 
+    // Vendors should use the Profile-level archive/deletion flow.
     if (body.deletionRequest !== undefined) {
-      // Save to database first
-      await prisma.hotel.update({
-        where: { id: paramData.id },
-        data: { deletionRequest: body.deletionRequest }
-      });
-
-      // Notify all admins
-      const admins = await prisma.user.findMany({ where: { role: "ADMIN" } });
-      if (admins.length > 0) {
-        if (body.deletionRequest === true) {
-          await prisma.notification.createMany({
-            data: admins.map((admin: { id: string }) => ({
-              userId: admin.id,
-              title: "🗑️ Hotel Deletion Requested",
-              message: `Vendor "${vendor.businessName}" has requested deletion of "${hotel.name}".`,
-              link: "/admin/dashboard?tab=VENDORS"
-            }))
-          });
-        } else if (body.deletionRequest === false && hotel.deletionRequest === true) {
-          await prisma.notification.createMany({
-            data: admins.map((admin: { id: string }) => ({
-              userId: admin.id,
-              title: "✅ Deletion Request Cancelled",
-              message: `Vendor "${vendor.businessName}" has cancelled their deletion request for "${hotel.name}".`,
-              link: "/admin/dashboard?tab=VENDORS"
-            }))
-          });
-        }
-      }
-
-      return NextResponse.json({ success: true });
+       return NextResponse.json({ error: "Hotel-level deletion requests are moved to Profile Settings." }, { status: 400 });
     }
 
     // Process editable fields: name, street, description (country/district/city are locked)

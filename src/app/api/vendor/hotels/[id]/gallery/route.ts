@@ -10,10 +10,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const session = await requireAuth(["VENDOR"]);
     const resolvedParams = await params;
     const formData = await req.formData();
-    const imageFile = formData.get("image") as File | null;
-
-    if (!imageFile || imageFile.size === 0) {
-      return NextResponse.json({ error: "No image file provided" }, { status: 400 });
+    
+    // Support multiple files from formData using 'images' instead of 'image'
+    const imageFiles = formData.getAll("images") as File[];
+    
+    if (!imageFiles || imageFiles.length === 0) {
+      return NextResponse.json({ error: "No image files provided" }, { status: 400 });
     }
 
     // Verify vendor owns the hotel
@@ -26,25 +28,44 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: "Unauthorized or hotel not found" }, { status: 403 });
     }
 
-    // Save File
-    const buffer = Buffer.from(await imageFile.arrayBuffer());
     const uploadDir = path.join(process.cwd(), "public/uploads/hotels/gallery");
     if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-    
-    const ext = imageFile.name.split('.').pop() || 'png';
-    const filename = `${Date.now()}-gallery-${Math.random().toString(36).substring(7)}.${ext}`;
-    fs.writeFileSync(path.join(uploadDir, filename), buffer);
-    
-    const imageUrl = `/uploads/hotels/gallery/${filename}`;
 
-    const newImage = await prisma.hotelImage.create({
-      data: {
+    // Save and Create mappings for all uploaded images
+    const createdImagesData: any[] = [];
+    
+    for (const imageFile of imageFiles) {
+      if (imageFile.size === 0) continue;
+      
+      const buffer = Buffer.from(await imageFile.arrayBuffer());
+      const ext = imageFile.name.split('.').pop() || 'png';
+      const filename = `${Date.now()}-gallery-${Math.random().toString(36).substring(7)}.${ext}`;
+      fs.writeFileSync(path.join(uploadDir, filename), buffer);
+      
+      const imageUrl = `/uploads/hotels/gallery/${filename}`;
+      createdImagesData.push({
         hotelId: hotel.id,
         imageUrl: imageUrl
+      });
+    }
+
+    if (createdImagesData.length === 0) {
+       return NextResponse.json({ error: "No valid images found" }, { status: 400 });
+    }
+
+    await prisma.hotelImage.createMany({
+      data: createdImagesData
+    });
+
+    // Fetch the newly created records (because createMany doesn't return them directly)
+    const newImages = await prisma.hotelImage.findMany({
+      where: {
+        hotelId: hotel.id,
+        imageUrl: { in: createdImagesData.map(img => img.imageUrl) }
       }
     });
 
-    return NextResponse.json(newImage, { status: 201 });
+    return NextResponse.json(newImages, { status: 201 });
   } catch (error: any) {
     if (error.message === "Unauthorized" || error.message === "Forbidden") {
       return NextResponse.json({ error: error.message }, { status: 401 });

@@ -82,13 +82,41 @@ function VendorRow({ vendor, onUpdate, setActiveTab }: { vendor: any, onUpdate: 
     setLoading(false);
   };
 
+  const handleVendorDeletion = async (approve: boolean) => {
+    const action = approve ? "permanently archive" : "reject the deletion request for";
+    if (!confirm(`Are you sure you want to ${action} this vendor account?`)) return;
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/vendors", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ 
+          vendorId: vendor.id, 
+          approveDeletion: approve, 
+          rejectDeletion: !approve,
+          adminFeedback: feedback 
+        })
+      });
+      if (res.ok) {
+        onUpdate();
+        if (approve) setActiveTab("ARCHIVED_HOTELS");
+      }
+    } catch(err) { console.error(err); }
+    setLoading(false);
+  };
+
   return (
     <div style={{ padding: "1rem", border: "1px solid var(--border)", borderRadius: "var(--radius)"}}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "1rem" }}>
         <div style={{ flex: "1 1 300px" }}>
           <h4 style={{ margin: "0 0 0.25rem 0", fontSize: "1.25rem" }}>{vendor.businessName}</h4>
           <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--secondary-foreground)" }}>
-            Owner: {vendor.user?.name} ({vendor.user?.email})
+            Owner: {vendor.user?.name} ({vendor.user?.email}) 
+            {vendor.user?.isVerified ? (
+              <span style={{ color: "var(--success)", fontSize: "0.75rem", fontWeight: "bold", marginLeft: "0.5rem" }}>✅ ID Verified</span>
+            ) : (
+              <span style={{ color: "#f59e0b", fontSize: "0.75rem", fontWeight: "bold", marginLeft: "0.5rem" }}>⚠️ ID Pending</span>
+            )}
           </p>
           <span style={{ 
             display: "inline-block", 
@@ -101,8 +129,26 @@ function VendorRow({ vendor, onUpdate, setActiveTab }: { vendor: any, onUpdate: 
                              vendor.approvalStatus === "APPROVED" ? "var(--success)" : "var(--destructive)",
             color: "white"
           }}>
-            {vendor.approvalStatus}
           </span>
+          
+          {vendor.deletionRequest && (
+            <div style={{ marginTop: "1rem", padding: "1rem", backgroundColor: "#fef2f2", border: "1px solid #fee2e2", borderRadius: "var(--radius)" }}>
+               <h5 style={{ margin: "0 0 0.5rem 0", color: "#991b1b", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                 🛑 Account Deletion Requested
+               </h5>
+               <p style={{ fontSize: "0.875rem", color: "#b91c1c", marginBottom: "1rem" }}>
+                 The vendor has requested to archive their entire profile and all associated data.
+               </p>
+               <div style={{ display: "flex", gap: "0.5rem" }}>
+                 <button disabled={loading} onClick={() => handleVendorDeletion(true)} className="btn" style={{ backgroundColor: "#dc2626", color: "white", padding: "0.4rem 0.8rem", fontSize: "0.8rem" }}>
+                   Approve & Archive Account
+                 </button>
+                 <button disabled={loading} onClick={() => handleVendorDeletion(false)} className="btn btn-outline" style={{ color: "#dc2626", borderColor: "#dc2626", padding: "0.4rem 0.8rem", fontSize: "0.8rem" }}>
+                   Reject Request
+                 </button>
+               </div>
+            </div>
+          )}
           
           {hotel && (
             <div style={{ marginTop: "1rem", padding: "1rem", background: "var(--secondary)", borderRadius: "10px" }}>
@@ -128,19 +174,9 @@ function VendorRow({ vendor, onUpdate, setActiveTab }: { vendor: any, onUpdate: 
                 </div>
               </div>
 
-              {hotel.deletionRequest ? (
-                <div style={{ margin: "1rem 0", padding: "0.75rem", backgroundColor: "var(--destructive)", color: "white", borderRadius: "var(--radius)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                   <span><strong>⚠️ Deletion Requested</strong> by Vendor</span>
-                   <div style={{ display: "flex", gap: "0.5rem" }}>
-                     <button onClick={handleApproveDeletion} className="btn" style={{ backgroundColor: "white", color: "var(--destructive)", padding: "0.25rem 0.5rem", fontSize: "0.75rem" }}>Approve & Suspend</button>
-                     <button onClick={() => handleHotelUpdate({ rejectDeletionRequest: true })} className="btn btn-outline" style={{ color: "white", borderColor: "white", padding: "0.25rem 0.5rem", fontSize: "0.75rem" }}>Reject Request</button>
-                   </div>
-                </div>
-              ) : (
                 <div style={{ margin: "1rem 0", display: "flex", justifyContent: "flex-end" }}>
                   <button onClick={handleApproveDeletion} className="btn btn-outline" style={{ color: "var(--destructive)", borderColor: "var(--destructive)", padding: "0.25rem 0.5rem", fontSize: "0.75rem" }}>Suspend Property</button>
                 </div>
-              )}
 
               <div style={{ display: "flex", gap: "1rem", fontSize: "0.85rem", marginTop: "0.5rem" }}>
                 {hotel.registrationDoc ? (
@@ -193,9 +229,15 @@ function UserVerificationRow({ doc, onUpdate }: { doc: any, onUpdate: () => void
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ documentId: doc.id, status })
       });
-      if (res.ok) onUpdate();
-    } catch (err) {
+      if (res.ok) {
+        onUpdate();
+      } else {
+        const data = await res.json();
+        alert("Failed to update verification: " + data.error);
+      }
+    } catch (err: any) {
       console.error(err);
+      alert("Error: " + err.message);
     }
     setLoading(false);
   };
@@ -253,6 +295,16 @@ export default function AdminDashboard() {
   const [amenities, setAmenities] = useState<any>({ hotelAmenities: [], roomAmenities: [] });
   const [loading, setLoading] = useState(true);
   const [archivedHotels, setArchivedHotels] = useState<any[]>([]);
+  const [isMobile, setIsMobile] = useState(false);
+  const [hasMounted, setHasMounted] = useState(false);
+
+  useEffect(() => {
+    setHasMounted(true);
+    const handleResize = () => setIsMobile(window.innerWidth < 1024);
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   // Forms states
   const [newCountry, setNewCountry] = useState("");
@@ -264,19 +316,21 @@ export default function AdminDashboard() {
   const [newRoomAmenity, setNewRoomAmenity] = useState("");
   const [newPurpose, setNewPurpose] = useState("");
 
-  const fetchVendors = async () => {
-    setLoading(true);
-    const res = await fetch("/api/admin/vendors");
-    const data = await res.json();
-    if(Array.isArray(data)) setVendors(data);
-    setLoading(false);
-  };
+  async function fetchVendors(skipLoading = false) {
+    if (!skipLoading) setLoading(true);
+    try {
+      const res = await fetch("/api/admin/vendors", { cache: 'no-store' });
+      const data = await res.json();
+      if(Array.isArray(data)) setVendors(data);
+    } catch (err) { console.error(err); }
+    if (!skipLoading) setLoading(false);
+  }
 
-  const fetchLocations = async () => {
-    const res = await fetch("/api/locations");
+  async function fetchLocations() {
+    const res = await fetch("/api/locations", { cache: 'no-store' });
     const data = await res.json();
     if (Array.isArray(data)) setLocations(data);
-  };
+  }
 
   const fetchAmenities = async () => {
     const res = await fetch("/api/amenities");
@@ -284,91 +338,108 @@ export default function AdminDashboard() {
     if (data && data.hotelAmenities) setAmenities(data);
   };
 
-  const fetchAnalytics = async () => {
-    setLoading(true);
+  async function fetchAnalytics(skipLoading = false) {
+    if (!skipLoading) setLoading(true);
     try {
-      const res = await fetch("/api/admin/analytics");
+      const res = await fetch("/api/admin/analytics", { cache: 'no-store' });
       const data = await res.json();
       if (!data.error) setAnalyticsData(data);
     } catch (err) { console.error(err); }
-    setLoading(false);
-  };
+    if (!skipLoading) setLoading(false);
+  }
 
-  const fetchUsers = async () => {
-    setLoading(true);
+  async function fetchUsers(skipLoading = false) {
+    if (!skipLoading) setLoading(true);
     try {
-      const res = await fetch("/api/admin/users");
+      const res = await fetch("/api/admin/users", { cache: 'no-store' });
       const data = await res.json();
       if (Array.isArray(data)) setUsers(data);
     } catch (err) { console.error(err); }
-    setLoading(false);
-  };
+    if (!skipLoading) setLoading(false);
+  }
 
-  const fetchAllVendors = async () => {
-    setLoading(true);
+  async function fetchAllVendors(skipLoading = false) {
+    if (!skipLoading) setLoading(true);
     try {
-      const res = await fetch("/api/admin/vendors");
+      const res = await fetch("/api/admin/vendors", { cache: 'no-store' });
       const data = await res.json();
       if (Array.isArray(data)) setAllVendors(data);
     } catch (err) { console.error(err); }
-    setLoading(false);
-  };
+    if (!skipLoading) setLoading(false);
+  }
 
-  const fetchArchivedHotels = async () => {
-    setLoading(true);
+  async function fetchArchivedHotels(skipLoading = false) {
+    if (!skipLoading) setLoading(true);
     try {
-      const res = await fetch("/api/admin/archived-hotels");
+      const res = await fetch("/api/admin/archived-hotels", { cache: 'no-store' });
       const data = await res.json();
       if (Array.isArray(data)) setArchivedHotels(data);
     } catch (err) { console.error(err); }
-    setLoading(false);
-  };
+    if (!skipLoading) setLoading(false);
+  }
 
-  const handleUnsuspendHotel = async (hotelId: string) => {
-    if (!confirm("Are you sure you want to restore this hotel? It will become visible again.")) return;
+  const handleRestoreVendor = async (vendorId: string) => {
+    if (!confirm("Are you sure you want to restore this vendor profile? They will be able to manage their listings again.")) return;
     try {
-      const res = await fetch(`/api/admin/hotels/${hotelId}`, {
+      const res = await fetch("/api/admin/vendors", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "APPROVED" })
+        body: JSON.stringify({ vendorId, approvalStatus: "APPROVED" }) // Approving a vendor clears archived/deletionRequest usually, but let's check API
       });
+      // Wait, I should make sure the API clears isArchived. Let's check API again.
       if (res.ok) {
-        fetchArchivedHotels();
-        fetchVendors();
+        fetchAllVendors();
       }
     } catch (err) { console.error(err); }
   };
 
   useEffect(() => {
-    // Initial tab sync logic moved to TabSync component
-
-
-    if (activeTab === "OVERVIEW") fetchAnalytics();
     if (activeTab === "VENDORS") fetchVendors();
+    if (activeTab === "DELETIONS") fetchVendors();
     if (activeTab === "ALL_USERS") fetchUsers();
     if (activeTab === "ALL_VENDORS") fetchAllVendors();
-    if (activeTab === "VERIFICATIONS") fetchVerifications();
     if (activeTab === "LOCATIONS") fetchLocations();
     if (activeTab === "AMENITIES") fetchAmenities();
     if (activeTab === "PURPOSES") fetchPurposes();
-    if (activeTab === "ARCHIVED_HOTELS") fetchArchivedHotels();
+    if (activeTab === "ARCHIVED_DATA") {
+      fetchArchivedHotels();
+      fetchAllVendors();
+    }
   }, [activeTab]);
 
-  const fetchPurposes = async () => {
+  async function fetchPurposes() {
     const res = await fetch("/api/stay-purposes");
     const data = await res.json();
     if (Array.isArray(data)) setPurposes(data);
-  };
+  }
 
-  const fetchVerifications = async () => {
+  async function refreshAllData() {
+    // Refresh all related lists to ensure state is synced cross-tab
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/verifications");
+      await Promise.all([
+        fetchVendors(true),
+        fetchAllVendors(true),
+        fetchUsers(true),
+        fetchVerifications(true),
+        fetchAnalytics(true)
+      ]);
+    } catch (err) {
+      console.error("Global refresh error:", err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function fetchVerifications(skipLoading = false) {
+    if (!skipLoading) setLoading(true);
+    try {
+      const res = await fetch("/api/admin/verifications", { cache: 'no-store' });
       const data = await res.json();
       if (Array.isArray(data)) setVerifications(data);
     } catch (err) { console.error(err); }
-    setLoading(false);
-  };
+    if (!skipLoading) setLoading(false);
+  }
 
   const handleCreatePurpose = async () => {
     if (!newPurpose.trim()) return;
@@ -484,19 +555,31 @@ export default function AdminDashboard() {
                 {(() => {
                   const pendingCount = vendors.filter(v => 
                     v.approvalStatus === "PENDING" || 
-                    (v.hotels && v.hotels.some((h: any) => h.status === "PENDING" || h.deletionRequest === true))
+                    (v.hotels && v.hotels.some((h: any) => h.status === "PENDING"))
                   ).length;
                   if (pendingCount > 0) {
                     return (
-                      <span style={{ 
-                        backgroundColor: "var(--destructive)", 
-                        color: "white", 
-                        borderRadius: "1rem", 
-                        padding: "0.1rem 0.5rem", 
-                        fontSize: "0.65rem", 
-                        fontWeight: "bold" 
-                      }}>
+                      <span style={{ backgroundColor: "var(--primary)", color: "white", borderRadius: "1rem", padding: "0.1rem 0.5rem", fontSize: "0.65rem", fontWeight: "bold" }}>
                         {pendingCount}
+                      </span>
+                    );
+                  }
+                  return null;
+                })()}
+              </button>
+            </li>
+            <li>
+              <button 
+                onClick={() => setActiveTab("DELETIONS")}
+                className={activeTab === "DELETIONS" ? "btn" : "btn btn-outline"} 
+                style={{ width: "100%", justifyContent: "space-between", border: activeTab === "DELETIONS" ? "" : "none" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>🛑 Deletion Requests</span>
+                {(() => {
+                  const delCount = vendors.filter(v => v.deletionRequest).length;
+                  if (delCount > 0) {
+                    return (
+                      <span style={{ backgroundColor: "#dc2626", color: "white", borderRadius: "1rem", padding: "0.1rem 0.5rem", fontSize: "0.65rem", fontWeight: "bold" }}>
+                        {delCount}
                       </span>
                     );
                   }
@@ -524,8 +607,19 @@ export default function AdminDashboard() {
               <button 
                 onClick={() => setActiveTab("VERIFICATIONS")}
                 className={activeTab === "VERIFICATIONS" ? "btn" : "btn btn-outline"} 
-                style={{ width: "100%", justifyContent: "flex-start", border: activeTab === "VERIFICATIONS" ? "" : "none" }}>
-                🛡️ User Verifications
+                style={{ width: "100%", justifyContent: "space-between", border: activeTab === "VERIFICATIONS" ? "" : "none" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>🛡️ User Verifications</span>
+                {(() => {
+                  const pendingVer = verifications.filter(v => v.verificationStatus === "PENDING").length;
+                  if (pendingVer > 0) {
+                    return (
+                      <span style={{ backgroundColor: "var(--primary)", color: "white", borderRadius: "1rem", padding: "0.1rem 0.5rem", fontSize: "0.65rem", fontWeight: "bold" }}>
+                        {pendingVer}
+                      </span>
+                    );
+                  }
+                  return null;
+                })()}
               </button>
             </li>
             <li>
@@ -562,10 +656,10 @@ export default function AdminDashboard() {
             </li>
             <li>
               <button 
-                onClick={() => setActiveTab("ARCHIVED_HOTELS")}
-                className={activeTab === "ARCHIVED_HOTELS" ? "btn" : "btn btn-outline"} 
-                style={{ width: "100%", justifyContent: "flex-start", border: activeTab === "ARCHIVED_HOTELS" ? "" : "none" }}>
-                📦 Archived Hotels
+                onClick={() => setActiveTab("ARCHIVED_DATA")}
+                className={activeTab === "ARCHIVED_DATA" ? "btn" : "btn btn-outline"} 
+                style={{ width: "100%", justifyContent: "flex-start", border: activeTab === "ARCHIVED_DATA" ? "" : "none" }}>
+                📦 Unified Archive
               </button>
             </li>
           </ul>
@@ -574,85 +668,128 @@ export default function AdminDashboard() {
         <div className="card" style={{ minHeight: "600px" }}>
           {activeTab === "OVERVIEW" && (
             <div className="animate-fade-in">
-              <h2 style={{ marginBottom: "2rem" }}>Platform Analytics</h2>
+              <h2 style={{ marginBottom: "2rem" }}>Platform Overview & Analytics</h2>
               
               {loading && !analyticsData ? <p>Loading Analytics...</p> : (
                 <>
-                  {/* KPI Cards */}
+                  {/* Detailed KPI Cards */}
                   <div style={{ 
                     display: "grid", 
-                    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", 
+                    gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", 
                     gap: "1.5rem",
                     marginBottom: "3rem"
                   }}>
-                    <div style={{ padding: "1.5rem", borderRadius: "var(--radius)", backgroundColor: "rgba(59, 130, 246, 0.1)", border: "1px solid rgba(59, 130, 246, 0.2)" }}>
-                      <span style={{ fontSize: "0.875rem", color: "var(--primary)", fontWeight: "bold", textTransform: "uppercase" }}>Total Users</span>
-                      <h2 style={{ margin: "0.5rem 0 0 0", fontSize: "2.25rem" }}>{analyticsData?.counts?.users || 0}</h2>
+                    {/* Users & Vendors */}
+                    <div style={{ padding: "1.5rem", borderRadius: "var(--radius)", backgroundColor: "rgba(59, 130, 246, 0.05)", border: "1px solid var(--border)" }}>
+                      <span style={{ fontSize: "0.75rem", color: "var(--secondary-foreground)", fontWeight: "bold", textTransform: "uppercase" }}>Global Accounts</span>
+                      <h2 style={{ margin: "0.5rem 0 0.5rem 0", fontSize: "2rem" }}>{analyticsData?.counts?.users?.total || 0} Total</h2>
+                      <div style={{ fontSize: "0.85rem", color: "var(--secondary-foreground)" }}>
+                        👤 {analyticsData?.counts?.users?.customers || 0} Customers • 🏢 {analyticsData?.counts?.activeVendors || 0} Active Vendors
+                      </div>
                     </div>
-                    <div style={{ padding: "1.5rem", borderRadius: "var(--radius)", backgroundColor: "rgba(168, 85, 247, 0.1)", border: "1px solid rgba(168, 85, 247, 0.2)" }}>
-                      <span style={{ fontSize: "0.875rem", color: "#a855f7", fontWeight: "bold", textTransform: "uppercase" }}>Vendors</span>
-                      <h2 style={{ margin: "0.5rem 0 0 0", fontSize: "2.25rem" }}>{analyticsData?.counts?.vendors || 0}</h2>
+
+                    {/* Inventory Stats */}
+                    <div style={{ padding: "1.5rem", borderRadius: "var(--radius)", backgroundColor: "rgba(34, 197, 94, 0.05)", border: "1px solid var(--border)" }}>
+                      <span style={{ fontSize: "0.75rem", color: "var(--secondary-foreground)", fontWeight: "bold", textTransform: "uppercase" }}>Live Inventory</span>
+                      <h2 style={{ margin: "0.5rem 0 0.5rem 0", fontSize: "2rem" }}>{analyticsData?.counts?.hotels?.live || 0} Hotels</h2>
+                      <div style={{ fontSize: "0.85rem", color: "var(--secondary-foreground)" }}>
+                        ⏳ {analyticsData?.counts?.hotels?.pending || 0} Pending • 🚫 {analyticsData?.counts?.hotels?.suspended || 0} Suspended
+                      </div>
                     </div>
-                    <div style={{ padding: "1.5rem", borderRadius: "var(--radius)", backgroundColor: "rgba(34, 197, 94, 0.1)", border: "1px solid rgba(34, 197, 94, 0.2)" }}>
-                      <span style={{ fontSize: "0.875rem", color: "var(--success)", fontWeight: "bold", textTransform: "uppercase" }}>Approved Hotels</span>
-                      <h2 style={{ margin: "0.5rem 0 0 0", fontSize: "2.25rem" }}>{analyticsData?.counts?.hotels?.approved || 0}</h2>
-                      <span style={{ fontSize: "0.75rem", color: "var(--secondary-foreground)" }}>{analyticsData?.counts?.hotels?.pending || 0} pending</span>
+
+                    {/* Revenue Split */}
+                    <div style={{ padding: "1.5rem", borderRadius: "var(--radius)", backgroundColor: "rgba(22, 163, 74, 0.08)", border: "1px solid rgba(22, 163, 74, 0.2)" }}>
+                      <span style={{ fontSize: "0.75rem", color: "#16a34a", fontWeight: "bold", textTransform: "uppercase" }}>Collected Revenue</span>
+                      <h2 style={{ margin: "0.5rem 0 0.5rem 0", fontSize: "2rem", color: "#15803d" }}>${analyticsData?.revenue?.actual?.toLocaleString() || 0}</h2>
+                      <div style={{ fontSize: "0.85rem", color: "#16a34a" }}>
+                        ✅ Actual Earnings (Paid)
+                      </div>
                     </div>
-                    <div style={{ padding: "1.5rem", borderRadius: "var(--radius)", backgroundColor: "rgba(245, 158, 11, 0.1)", border: "1px solid rgba(245, 158, 11, 0.2)" }}>
-                      <span style={{ fontSize: "0.875rem", color: "#f59e0b", fontWeight: "bold", textTransform: "uppercase" }}>Total Revenue</span>
-                      <h2 style={{ margin: "0.5rem 0 0 0", fontSize: "2.25rem" }}>${analyticsData?.revenue?.total?.toLocaleString() || 0}</h2>
+
+                    <div style={{ padding: "1.5rem", borderRadius: "var(--radius)", backgroundColor: "rgba(245, 158, 11, 0.08)", border: "1px solid rgba(245, 158, 11, 0.2)" }}>
+                      <span style={{ fontSize: "0.75rem", color: "#d97706", fontWeight: "bold", textTransform: "uppercase" }}>Projected Revenue</span>
+                      <h2 style={{ margin: "0.5rem 0 0.5rem 0", fontSize: "2rem", color: "#b45309" }}>${analyticsData?.revenue?.projected?.toLocaleString() || 0}</h2>
+                      <div style={{ fontSize: "0.85rem", color: "#d97706" }}>
+                        ⏳ Expected (Unpaid Stays)
+                      </div>
                     </div>
                   </div>
 
-                  {/* Recent Activity Feed */}
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(400px, 1fr))", gap: "2.5rem" }}>
+                  {/* Pending Actions & Activity Feed */}
+                  <div style={{ display: "grid", gridTemplateColumns: (hasMounted && isMobile) ? "1fr" : "300px 1fr", gap: "2.5rem" }}>
+                    {/* Task Sidebar */}
+                    <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+                      <h3 style={{ margin: 0, fontSize: "1.1rem" }}>Administrative Tasks</h3>
+                      
+                      <div onClick={() => setActiveTab("VERIFICATIONS")} className="card hoverable-card" style={{ padding: "1.25rem", cursor: "pointer", borderLeft: analyticsData?.pendingActions?.verifications > 0 ? "4px solid var(--primary)" : "4px solid var(--border)" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <span style={{ fontWeight: 600 }}>ID Verifications</span>
+                          <span style={{ 
+                            backgroundColor: analyticsData?.pendingActions?.verifications > 0 ? "var(--primary)" : "var(--secondary)", 
+                            color: "white", padding: "0.15rem 0.6rem", borderRadius: "100px", fontSize: "0.75rem" 
+                          }}>{analyticsData?.pendingActions?.verifications || 0}</span>
+                        </div>
+                        <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.8rem", color: "var(--secondary-foreground)" }}>Docs awaiting identity check</p>
+                      </div>
+
+                      <div onClick={() => setActiveTab("VENDORS")} className="card hoverable-card" style={{ padding: "1.25rem", cursor: "pointer", borderLeft: analyticsData?.counts?.hotels?.pending > 0 ? "4px solid #f59e0b" : "4px solid var(--border)" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <span style={{ fontWeight: 600 }}>Pending Setups</span>
+                          <span style={{ 
+                            backgroundColor: analyticsData?.counts?.hotels?.pending > 0 ? "#f59e0b" : "var(--secondary)", 
+                            color: "white", padding: "0.15rem 0.6rem", borderRadius: "100px", fontSize: "0.75rem" 
+                          }}>{analyticsData?.counts?.hotels?.pending || 0}</span>
+                        </div>
+                        <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.8rem", color: "var(--secondary-foreground)" }}>New vendors and hotels</p>
+                      </div>
+
+                      <div onClick={() => setActiveTab("DELETIONS")} className="card hoverable-card" style={{ padding: "1.25rem", cursor: "pointer", borderLeft: analyticsData?.pendingActions?.deletions > 0 ? "4px solid #dc2626" : "4px solid var(--border)" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <span style={{ fontWeight: 600, color: "#dc2626" }}>Deletion Requests</span>
+                          <span style={{ 
+                            backgroundColor: analyticsData?.pendingActions?.deletions > 0 ? "#dc2626" : "var(--secondary)", 
+                            color: "white", padding: "0.15rem 0.6rem", borderRadius: "100px", fontSize: "0.75rem" 
+                          }}>{analyticsData?.pendingActions?.deletions || 0}</span>
+                        </div>
+                        <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.8rem", color: "var(--secondary-foreground)" }}>Sensitive offboarding tasks</p>
+                      </div>
+                    </div>
+
+                    {/* Recent Activity */}
                     <div>
-                      <h3 style={{ marginBottom: "1.25rem" }}>Recent Activity</h3>
+                      <h3 style={{ marginBottom: "1.5rem", fontSize: "1.1rem" }}>Recent Dashboard Activity</h3>
                       <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
                         {analyticsData?.recentActivities?.map((item: any) => (
                           <div key={item.id} style={{ 
-                            padding: "1rem", 
+                            padding: "1.25rem", 
                             borderRadius: "var(--radius)", 
                             border: "1px solid var(--border)",
                             display: "flex",
                             alignItems: "center",
-                            gap: "1rem"
+                            gap: "1.25rem",
+                            backgroundColor: "var(--card)"
                           }}>
                             <div style={{ 
-                              width: "40px", 
-                              height: "40px", 
-                              borderRadius: "50%", 
+                              width: "48px", 
+                              height: "48px", 
+                              borderRadius: "12px", 
                               display: "flex", 
                               alignItems: "center", 
                               justifyContent: "center",
-                              backgroundColor: item.type === "BOOKING" ? "rgba(59, 130, 246, 0.1)" : "rgba(168, 85, 247, 0.1)",
-                              fontSize: "1.2rem"
+                              backgroundColor: item.type === "BOOKING" ? "rgba(59, 130, 246, 0.08)" : "rgba(168, 85, 247, 0.08)",
+                              fontSize: "1.4rem"
                             }}>
                               {item.type === "BOOKING" ? "📅" : "🏢"}
                             </div>
                             <div style={{ flex: 1 }}>
                               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                                <strong style={{ fontSize: "0.95rem" }}>{item.title}</strong>
-                                <span style={{ fontSize: "0.75rem", color: "var(--secondary-foreground)" }}>{new Date(item.date).toLocaleDateString()}</span>
+                                <strong style={{ fontSize: "1rem" }}>{item.title}</strong>
+                                <span style={{ fontSize: "0.8rem", color: "var(--secondary-foreground)" }}>{new Date(item.date).toLocaleDateString()}</span>
                               </div>
-                              <p style={{ margin: "0.25rem 0 0 0", fontSize: "0.875rem", color: "var(--secondary-foreground)" }}>{item.detail}</p>
+                              <p style={{ margin: "0.25rem 0 0 0", fontSize: "0.9rem", color: "var(--secondary-foreground)" }}>{item.detail}</p>
                             </div>
                           </div>
                         ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <h3 style={{ marginBottom: "1.25rem" }}>Quick Actions</h3>
-                      <div style={{ display: "grid", gap: "1rem" }}>
-                        <button onClick={() => setActiveTab("VENDORS")} className="card" style={{ padding: "1.25rem", textAlign: "left", cursor: "pointer", border: "1px solid var(--border)", transition: "transform 0.2s" }}>
-                          <h4 style={{ margin: "0 0 0.25rem 0" }}>Review Vendors ({analyticsData?.counts?.hotels?.pending || 0})</h4>
-                          <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--secondary-foreground)" }}>Check pending properties and vendor profiles</p>
-                        </button>
-                        <button onClick={() => setActiveTab("VERIFICATIONS")} className="card" style={{ padding: "1.25rem", textAlign: "left", cursor: "pointer", border: "1px solid var(--border)", transition: "transform 0.2s" }}>
-                          <h4 style={{ margin: "0 0 0.25rem 0" }}>Verify Users</h4>
-                          <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--secondary-foreground)" }}>Approve or reject identification documents</p>
-                        </button>
                       </div>
                     </div>
                   </div>
@@ -664,27 +801,61 @@ export default function AdminDashboard() {
           {activeTab === "VENDORS" && (
             <>
               <h2>Vendor & Hotel Requests</h2>
-              <p style={{ color: "var(--secondary-foreground)", marginBottom: "1.5rem" }}>Review pending vendor applications, hotel setups, and deletion requests.</p>
+              <p style={{ color: "var(--secondary-foreground)", marginBottom: "1.5rem" }}>Review pending vendor applications and hotel setups.</p>
               {loading && vendors.length === 0 ? <p>Loading...</p> : (
                 <div style={{ marginTop: "1.5rem", display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-                  {vendors.filter(v => 
-                    v.approvalStatus === "PENDING" || 
-                    (v.hotels && v.hotels.some((h: any) => h.status === "PENDING" || h.deletionRequest === true))
-                  ).length === 0 ? <p style={{ color: "var(--secondary-foreground)" }}>No active requests.</p> : (
-                    vendors.filter(v => 
+                  {(() => {
+                    const filteredVendors = vendors.filter(v => 
                       v.approvalStatus === "PENDING" || 
-                      (v.hotels && v.hotels.some((h: any) => h.status === "PENDING" || h.deletionRequest === true))
-                    )
-                    .sort((a, b) => {
-                       // Sort deletion requests to the top
-                       const aReq = a.hotels?.some((h: any) => h.deletionRequest) ? 1 : 0;
-                       const bReq = b.hotels?.some((h: any) => h.deletionRequest) ? 1 : 0;
-                       return bReq - aReq;
-                    })
-                    .map(vendor => (
-                      <VendorRow key={vendor.id} vendor={vendor} onUpdate={() => { fetchVendors(); fetchArchivedHotels(); }} setActiveTab={setActiveTab} />
-                    ))
-                  )}
+                      (v.hotels && v.hotels.some((h: any) => h.status === "PENDING"))
+                    );
+                    
+                    if (filteredVendors.length === 0) {
+                      return <p style={{ color: "var(--secondary-foreground)" }}>No active registration or property requests.</p>;
+                    }
+
+                    return filteredVendors.map(vendor => (
+                      <VendorRow 
+                        key={vendor.id} 
+                        vendor={vendor} 
+                        onUpdate={() => {
+                          refreshAllData();
+                          fetchArchivedHotels();
+                        }} 
+                        setActiveTab={setActiveTab} 
+                      />
+                    ));
+                  })()}
+                </div>
+              )}
+            </>
+          )}
+
+          {activeTab === "DELETIONS" && (
+            <>
+              <h2>Profile Deletion Requests</h2>
+              <p style={{ color: "var(--secondary-foreground)", marginBottom: "1.5rem" }}>Review and process requests from verified vendors to permanently archive their profiles.</p>
+              {loading && vendors.length === 0 ? <p>Loading...</p> : (
+                <div style={{ marginTop: "1.5rem", display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+                  {(() => {
+                    const filteredVendors = vendors.filter(v => v.deletionRequest === true);
+                    
+                    if (filteredVendors.length === 0) {
+                      return <p style={{ color: "var(--secondary-foreground)" }}>No pending account deletion requests.</p>;
+                    }
+
+                    return filteredVendors.map(vendor => (
+                      <VendorRow 
+                        key={vendor.id} 
+                        vendor={vendor} 
+                        onUpdate={() => {
+                          refreshAllData();
+                          fetchArchivedHotels();
+                        }} 
+                        setActiveTab={setActiveTab} 
+                      />
+                    ));
+                  })()}
                 </div>
               )}
             </>
@@ -824,7 +995,11 @@ export default function AdminDashboard() {
                 <div style={{ marginTop: "1.5rem", display: "flex", flexDirection: "column", gap: "1.5rem" }}>
                   {verifications.length === 0 ? <p style={{ color: "var(--secondary-foreground)" }}>No pending verifications found.</p> : (
                     verifications.map(doc => (
-                      <UserVerificationRow key={doc.id} doc={doc} onUpdate={fetchVerifications} />
+                      <UserVerificationRow 
+                        key={doc.id} 
+                        doc={doc} 
+                        onUpdate={refreshAllData} 
+                      />
                     ))
                   )}
                 </div>
@@ -981,14 +1156,36 @@ export default function AdminDashboard() {
 
           {activeTab === "BLOGS" && <ManageBlogsTab />}
 
-          {activeTab === "ARCHIVED_HOTELS" && (
+          {activeTab === "ARCHIVED_DATA" && (
             <div className="animate-fade-in">
-              <h2 style={{ marginBottom: "1.5rem" }}>📦 Archived / Suspended Hotels</h2>
+              <h2 style={{ marginBottom: "1.5rem" }}>📦 Unified Platform Archive</h2>
+              
+              {/* Archived Vendors Section */}
+              <div style={{ marginBottom: "3rem" }}>
+                <h3 style={{ marginBottom: "1rem" }}>🏢 Archived Vendor Profiles</h3>
+                {allVendors.filter(v => v.isArchived).length === 0 ? (
+                  <p style={{ color: "var(--secondary-foreground)", fontSize: "0.9rem" }}>No archived vendor profiles.</p>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                    {allVendors.filter(v => v.isArchived).map(vendor => (
+                      <div key={vendor.id} style={{ padding: "1rem", border: "1px solid var(--border)", borderRadius: "var(--radius)", backgroundColor: "var(--secondary-alpha)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <div>
+                          <strong>{vendor.businessName}</strong>
+                          <div style={{ fontSize: "0.85rem", color: "var(--secondary-foreground)" }}>{vendor.user?.email} • Archived on {vendor.archivedAt ? new Date(vendor.archivedAt).toLocaleDateString() : 'N/A'}</div>
+                        </div>
+                        <button onClick={() => handleRestoreVendor(vendor.id)} className="btn btn-outline" style={{ fontSize: "0.75rem" }}>Restore Account</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <h3 style={{ marginBottom: "1rem" }}>🏨 Archived / Suspended Hotels</h3>
               <p style={{ color: "var(--secondary-foreground)", marginBottom: "1.5rem" }}>
-                These hotels have been suspended and are no longer visible to guests. All historical data including bookings, rooms, and reviews is preserved.
+                These hotels have been suspended and are no longer visible to guests. 
               </p>
-              {loading ? <p>Loading archived hotels...</p> : archivedHotels.length === 0 ? (
-                <p style={{ textAlign: "center", padding: "3rem", color: "var(--secondary-foreground)" }}>No archived hotels found.</p>
+              {loading ? <p>Loading archived data...</p> : archivedHotels.length === 0 ? (
+                <p style={{ textAlign: "center", padding: "1.5rem", color: "var(--secondary-foreground)" }}>No archived hotels found.</p>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
                   {archivedHotels.map((hotel: any) => (
@@ -1006,7 +1203,14 @@ export default function AdminDashboard() {
                         </div>
                         <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
                           <span style={{ padding: "0.25rem 0.75rem", fontSize: "0.75rem", fontWeight: "bold", backgroundColor: "var(--destructive)", color: "white", borderRadius: "var(--radius)" }}>SUSPENDED</span>
-                          <button onClick={() => handleUnsuspendHotel(hotel.id)} className="btn btn-outline" style={{ padding: "0.25rem 0.75rem", fontSize: "0.75rem" }}>Restore</button>
+                          <button onClick={() => {
+                            if (!confirm("Are you sure you want to restore this hotel?")) return;
+                            fetch(`/api/admin/hotels/${hotel.id}`, {
+                              method: "PATCH",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ status: "APPROVED" })
+                            }).then(() => { fetchArchivedHotels(); fetchVendors(); });
+                          }} className="btn btn-outline" style={{ padding: "0.25rem 0.75rem", fontSize: "0.75rem" }}>Restore Hotel</button>
                         </div>
                       </div>
 

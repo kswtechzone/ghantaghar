@@ -39,13 +39,16 @@ model UserDocument {
 }
 
 model Vendor {
-  id             String   @id @default(uuid())
-  userId         String   @unique
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  businessName   String
-  approvalStatus String   @default("PENDING") // PENDING, APPROVED, REJECTED
-  adminFeedback  String?
-  createdAt      DateTime @default(now())
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName    String
+  approvalStatus  String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  adminFeedback   String?
+  deletionRequest Boolean  @default(false)
+  isArchived      Boolean  @default(false)
+  archivedAt      DateTime?
+  createdAt       DateTime @default(now())
 
   hotels         Hotel[]
   blogs          Blog[]
@@ -67,7 +70,6 @@ model Hotel {
   googleMapsLink  String?
   description String
   status      String   @default("PENDING") // PENDING, APPROVED, SUSPENDED
-  deletionRequest Boolean @default(false)
   createdAt   DateTime @default(now())
 
   rooms           Room[]

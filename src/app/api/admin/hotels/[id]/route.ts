@@ -10,32 +10,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     const hotelId = paramData.id;
 
-    // Reject a deletion request
-    if (body.rejectDeletionRequest === true) {
-      const hotel = await prisma.hotel.update({
-        where: { id: hotelId },
-        data: { deletionRequest: false },
-        include: { vendor: true }
-      });
+    // Hotel management is now handled via status (PENDING, APPROVED, SUSPENDED)
+    // Deletion requests are now handled at the Vendor (Profile) level.
 
-      // Notify Vendor that rejection was handled
-      await prisma.notification.create({
-        data: {
-          userId: hotel.vendor.userId,
-          title: "❌ Deletion Request Rejected",
-          message: `Admin has rejected your deletion request for "${hotel.name}". The property remains active.`,
-          link: "/dashboard/vendor"
-        }
-      });
-
-      return NextResponse.json({ success: true });
-    }
-
-    // Update hotel status (also clears deletionRequest)
     if (body.status) {
       const hotel = await prisma.hotel.update({
         where: { id: hotelId },
-        data: { status: body.status, deletionRequest: false },
+        data: { status: body.status },
         include: { vendor: true }
       });
 
@@ -74,7 +55,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     // Suspend the property instead of permanently deleting (archive it)
     const hotel = await prisma.hotel.update({
       where: { id: hotelId },
-      data: { status: "SUSPENDED", deletionRequest: false },
+      data: { status: "SUSPENDED" },
       include: { vendor: true }
     });
 

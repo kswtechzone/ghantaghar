@@ -8,21 +8,30 @@ export async function GET() {
 
     // Parallelize queries for efficiency
     const [
-      userCount,
-      vendorCount,
+      allUsers,
+      activeVendorsCount,
       hotels,
       bookings,
       recentBookings,
-      recentVendors
+      recentVendors,
+      pendingVerificationsCount,
+      deletionRequestsCount
     ] = await Promise.all([
-      prisma.user.count({ where: { role: "USER" } }),
-      prisma.vendor.count(),
-      prisma.hotel.findMany({
-        select: { status: true }
-      }),
+      // 1. User breakdown
+      prisma.user.findMany({ select: { role: true } }),
+      
+      // 2. Active Vendors
+      prisma.vendor.count({ where: { isArchived: false } }),
+      
+      // 3. Hotel breakdown
+      prisma.hotel.findMany({ select: { status: true } }),
+      
+      // 4. Booking finances
       prisma.booking.findMany({
-        select: { status: true, totalPrice: true }
+        select: { status: true, totalPrice: true, paymentStatus: true }
       }),
+      
+      // 5. Recent Activity
       prisma.booking.findMany({
         take: 5,
         orderBy: { createdAt: "desc" },
@@ -35,25 +44,43 @@ export async function GET() {
         take: 5,
         orderBy: { createdAt: "desc" },
         include: { user: { select: { name: true, email: true } } }
-      })
+      }),
+
+      // 6. Actionable items
+      prisma.userDocument.count({ where: { verificationStatus: "PENDING" } }),
+      prisma.vendor.count({ where: { deletionRequest: true, isArchived: false } })
     ]);
+
+    // Aggregate User Stats
+    const userStats = {
+      total: allUsers.length,
+      customers: allUsers.filter(u => u.role === "USER").length,
+      vendors: allUsers.filter(u => u.role === "VENDOR").length,
+      admins: allUsers.filter(u => u.role === "ADMIN").length,
+    };
 
     // Aggregate Hotel Stats
     const hotelStats = {
       total: hotels.length,
-      approved: hotels.filter(h => h.status === "APPROVED").length,
+      live: hotels.filter(h => h.status === "APPROVED").length,
       pending: hotels.filter(h => h.status === "PENDING").length,
+      suspended: hotels.filter(h => h.status === "SUSPENDED").length,
     };
 
     // Aggregate Booking & Revenue Stats
-    const totalRevenue = bookings
-      .filter(b => b.status === "ACCEPTED" || b.status === "COMPLETED")
+    const actualRevenue = bookings
+      .filter(b => b.paymentStatus === "PAID")
+      .reduce((acc, curr) => acc + curr.totalPrice, 0);
+
+    const projectedRevenue = bookings
+      .filter(b => b.paymentStatus !== "PAID" && (b.status === "ACCEPTED" || b.status === "PENDING"))
       .reduce((acc, curr) => acc + curr.totalPrice, 0);
 
     const bookingStats = {
       total: bookings.length,
       accepted: bookings.filter(b => b.status === "ACCEPTED").length,
       pending: bookings.filter(b => b.status === "PENDING").length,
+      completed: bookings.filter(b => b.status === "COMPLETED").length,
     };
 
     // Combine into a unified Recent Activity feed
@@ -62,7 +89,7 @@ export async function GET() {
         id: b.id,
         type: "BOOKING",
         title: "New Booking",
-        detail: `${b.user.name} booked ${b.room.hotel.name} ($${b.totalPrice})`,
+        detail: `${b.user?.name || 'A user'} booked ${b.room?.hotel?.name || 'a room'} ($${b.totalPrice})`,
         date: b.createdAt,
         status: b.status
       })),
@@ -70,27 +97,33 @@ export async function GET() {
         id: v.id,
         type: "VENDOR",
         title: "Vendor Registration",
-        detail: `${v.businessName} (${v.user.name}) signed up`,
+        detail: `${v.businessName} (${v.user?.name || 'Unknown'}) signed up`,
         date: v.createdAt,
         status: v.approvalStatus
       }))
-    ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 10);
+    ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 15);
 
     return NextResponse.json({
       counts: {
-        users: userCount,
-        vendors: vendorCount,
+        users: userStats,
+        activeVendors: activeVendorsCount,
         hotels: hotelStats,
-        bookings: bookingStats
+        bookings: bookingStats,
       },
       revenue: {
-        total: totalRevenue
+        actual: actualRevenue,
+        projected: projectedRevenue
+      },
+      pendingActions: {
+        verifications: pendingVerificationsCount,
+        deletions: deletionRequestsCount,
+        total: pendingVerificationsCount + deletionRequestsCount
       },
       recentActivities: activities
     });
 
   } catch (error: any) {
     console.error("Analytics API Error:", error);
-    return NextResponse.json({ error: error.message }, { status: 401 });
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

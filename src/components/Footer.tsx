@@ -29,6 +29,9 @@ export default function Footer() {
           <Link href="/blogs" style={{ color: "var(--foreground)", textDecoration: "none", fontWeight: 500 }}>
             Read Our Blogs
           </Link>
+          <Link href="/contact" style={{ color: "var(--foreground)", textDecoration: "none", fontWeight: 500 }}>
+            Contact Us
+          </Link>
           <Link href="/#login" style={{ color: "var(--foreground)", textDecoration: "none", fontWeight: 500 }}>
             Become a Vendor
           </Link>
