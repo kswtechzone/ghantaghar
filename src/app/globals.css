@@ -248,6 +248,28 @@ a {
   }
 }
 
+.hero-form-grid-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 900px) {
+  .hero-form-grid-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-form-grid-row {
+    grid-template-columns: 1fr;
+  }
+  
+  .hero-form-card-body {
+    padding: 1.25rem !important;
+  }
+}
+
 .hero-form-btn {
   padding: var(--space-3) var(--space-7) !important;
   font-size: var(--text-xl) !important;

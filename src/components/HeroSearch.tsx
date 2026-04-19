@@ -139,7 +139,7 @@ export default function HeroSearch() {
       </div>
 
       {/* Form Body */}
-      <div className="card" style={{ 
+      <div className="card hero-form-card-body" style={{ 
         borderTopLeftRadius: stayType === "short" ? 0 : "var(--radius)",
         borderTopRightRadius: stayType === "long" ? 0 : "var(--radius)",
         padding: "2rem",
@@ -180,7 +180,7 @@ export default function HeroSearch() {
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1rem" }}>
+          <div className="hero-form-grid-row">
             {/* Check-In */}
             <div style={{ position: "relative", display: "flex", flexDirection: "column" }}>
               <label className="hero-form-label">Check in</label>
