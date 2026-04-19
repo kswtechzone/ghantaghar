@@ -52,18 +52,20 @@ export default function UserDashboard() {
   useEffect(() => {
     setHasMounted(true);
 
+    const controller = new AbortController();
 
-    // Initial tab sync logic moved to TabSync component
+    const fetchAll = () => {
+      fetchBookings(controller.signal);
+      fetchSavedHotels(controller.signal);
+      fetchDocuments(controller.signal);
+      fetchProfile(controller.signal);
+    };
 
-
-    fetchBookings();
-    fetchSavedHotels();
-    fetchDocuments();
-    fetchProfile();
+    fetchAll();
 
     // Background polling for badge counts (bookings)
     const interval = setInterval(() => {
-      fetchBookings();
+      fetchBookings(controller.signal);
     }, 5000);
 
     const handleResize = () => setIsMobile(window.innerWidth < 1024);
@@ -72,35 +74,44 @@ export default function UserDashboard() {
     return () => {
       window.removeEventListener("resize", handleResize);
       clearInterval(interval);
+      controller.abort();
     };
   }, []);
 
-  const fetchBookings = async () => {
+  const fetchBookings = async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/user/bookings");
+      const res = await fetch("/api/user/bookings", { signal });
       if (res.ok) setBookings(await res.json());
-    } catch (err) { console.error(err); }
+    } catch (err: any) { 
+      if (err.name !== 'AbortError') console.error("Fetch Bookings Error:", err); 
+    }
   };
 
-  const fetchSavedHotels = async () => {
+  const fetchSavedHotels = async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/user/favorites?expanded=true");
+      const res = await fetch("/api/user/favorites?expanded=true", { signal });
       if (res.ok) setSavedHotels(await res.json());
-    } catch (err) { console.error(err); }
+    } catch (err: any) { 
+      if (err.name !== 'AbortError') console.error(err); 
+    }
   };
 
-  const fetchDocuments = async () => {
+  const fetchDocuments = async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/user/verification");
+      const res = await fetch("/api/user/verification", { signal });
       if (res.ok) setUserDocs(await res.json());
-    } catch (err) { console.error(err); }
+    } catch (err: any) { 
+      if (err.name !== 'AbortError') console.error(err); 
+    }
   };
 
-  const fetchProfile = async () => {
+  const fetchProfile = async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/user/profile");
+      const res = await fetch("/api/user/profile", { signal });
       if (res.ok) setProfileData(await res.json());
-    } catch (err) { console.error(err); }
+    } catch (err: any) { 
+      if (err.name !== 'AbortError') console.error(err); 
+    }
   };
 
   const handleIdUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
