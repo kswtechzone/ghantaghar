@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export default function Footer() {
+export default function Footer({ userRole }: { userRole?: string }) {
   return (
     <footer style={{
       backgroundColor: "var(--card)",
@@ -32,9 +32,11 @@ export default function Footer() {
           <Link href="/contact" style={{ color: "var(--foreground)", textDecoration: "none", fontWeight: 500 }}>
             Contact Us
           </Link>
-          <Link href="/#login" style={{ color: "var(--foreground)", textDecoration: "none", fontWeight: 500 }}>
-            Become a Vendor
-          </Link>
+          {!userRole || userRole === "USER" ? (
+            <Link href="/#login" style={{ color: "var(--foreground)", textDecoration: "none", fontWeight: 500 }}>
+              Become a Vendor
+            </Link>
+          ) : null}
         </div>
 
         <div style={{ width: "100%", height: "1px", backgroundColor: "var(--border)", margin: "1rem 0" }} />

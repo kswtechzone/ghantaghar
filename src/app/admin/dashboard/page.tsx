@@ -92,97 +92,124 @@ export default function AdminDashboard() {
   const [newRoomAmenity, setNewRoomAmenity] = useState("");
   const [newPurpose, setNewPurpose] = useState("");
 
-  async function fetchVendors(skipLoading = false) {
+  async function fetchVendors(skipLoading = false, signal?: AbortSignal) {
     if (!skipLoading) setLoading(true);
     try {
-      const res = await fetch("/api/admin/vendors", { cache: 'no-store' });
+      const res = await fetch("/api/admin/vendors", { cache: 'no-store', signal });
       const data = await res.json();
       if(Array.isArray(data)) setVendors(data);
-    } catch (err) { console.error(err); }
+    } catch (err: any) { 
+      if (err.name === 'AbortError') return;
+      console.error(err); 
+    }
     if (!skipLoading) setLoading(false);
   }
 
-  async function fetchLocations() {
-    const res = await fetch("/api/locations", { cache: 'no-store' });
-    const data = await res.json();
-    if (Array.isArray(data)) setLocations(data);
+  async function fetchLocations(signal?: AbortSignal) {
+    try {
+      const res = await fetch("/api/locations", { cache: 'no-store', signal });
+      const data = await res.json();
+      if (Array.isArray(data)) setLocations(data);
+    } catch (err: any) {
+      if (err.name === 'AbortError') return;
+      console.error(err);
+    }
   }
 
-  const fetchAmenities = async () => {
-    const res = await fetch("/api/amenities");
-    const data = await res.json();
-    if (data && data.hotelAmenities) setAmenities(data);
+  const fetchAmenities = async (signal?: AbortSignal) => {
+    try {
+      const res = await fetch("/api/amenities", { signal });
+      const data = await res.json();
+      if (data && data.hotelAmenities) setAmenities(data);
+    } catch (err: any) {
+      if (err.name === 'AbortError') return;
+      console.error(err);
+    }
   };
 
-  async function fetchAnalytics(skipLoading = false) {
+  async function fetchAnalytics(skipLoading = false, signal?: AbortSignal) {
     if (!skipLoading) setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/analytics", { cache: 'no-store' });
+      const res = await fetch("/api/admin/analytics", { cache: 'no-store', signal });
       if (!res.ok) throw new Error("Failed to load platform analytics");
       const data = await res.json();
       if (!data.error) setAnalyticsData(data);
     } catch (err: any) { 
+      if (err.name === 'AbortError') return;
       console.error(err);
       if (!skipLoading) setError("Connectivity issue: Unable to load dashboard analytics.");
     }
     if (!skipLoading) setLoading(false);
   }
 
-  async function fetchUsers(skipLoading = false) {
+  async function fetchUsers(skipLoading = false, signal?: AbortSignal) {
     if (!skipLoading) setLoading(true);
     try {
-      const res = await fetch("/api/admin/users", { cache: 'no-store' });
+      const res = await fetch("/api/admin/users", { cache: 'no-store', signal });
       const data = await res.json();
       if (Array.isArray(data)) setUsers(data);
-    } catch (err) { console.error(err); }
+    } catch (err: any) { 
+      if (err.name === 'AbortError') return;
+      console.error(err); 
+    }
     if (!skipLoading) setLoading(false);
   }
 
-  async function fetchAllVendors(skipLoading = false) {
+  async function fetchAllVendors(skipLoading = false, signal?: AbortSignal) {
     if (!skipLoading) setLoading(true);
     try {
-      const res = await fetch("/api/admin/vendors", { cache: 'no-store' });
+      const res = await fetch("/api/admin/vendors", { cache: 'no-store', signal });
       if (!res.ok) throw new Error("Could not fetch vendor directory");
       const data = await res.json();
       if (Array.isArray(data)) setAllVendors(data);
     } catch (err: any) { 
+      if (err.name === 'AbortError') return;
       console.error(err);
       if (!skipLoading) setError("Unable to reach the vendor directory. Please check your connection.");
     }
     if (!skipLoading) setLoading(false);
   }
 
-  async function fetchArchivedHotels(skipLoading = false) {
+  async function fetchArchivedHotels(skipLoading = false, signal?: AbortSignal) {
     if (!skipLoading) setLoading(true);
     try {
-      const res = await fetch("/api/admin/archived-hotels", { cache: 'no-store' });
+      const res = await fetch("/api/admin/archived-hotels", { cache: 'no-store', signal });
       const data = await res.json();
       if (Array.isArray(data)) setArchivedHotels(data);
-    } catch (err) { console.error(err); }
+    } catch (err: any) { 
+      if (err.name === 'AbortError') return;
+      console.error(err); 
+    }
     if (!skipLoading) setLoading(false);
   }
 
-  async function fetchVerifications(skipLoading = false) {
+  async function fetchVerifications(skipLoading = false, signal?: AbortSignal) {
     if (!skipLoading) setLoading(true);
     try {
-      const res = await fetch("/api/admin/verifications", { cache: 'no-store' });
+      const res = await fetch("/api/admin/verifications", { cache: 'no-store', signal });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) setVerifications(data);
       }
-    } catch (err) { console.error(err); }
+    } catch (err: any) { 
+      if (err.name === 'AbortError') return;
+      console.error(err); 
+    }
     if (!skipLoading) setLoading(false);
   }
 
-  async function fetchBlogs() {
+  async function fetchBlogs(signal?: AbortSignal) {
     try {
-      const res = await fetch("/api/blogs");
+      const res = await fetch("/api/blogs", { signal });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) setBlogs(data);
       }
-    } catch (err) { console.error(err); }
+    } catch (err: any) { 
+      if (err.name === 'AbortError') return;
+      console.error(err); 
+    }
   }
 
   const handleRestoreVendor = (vendorId: string) => {
@@ -209,34 +236,45 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
-    if (activeTab === "OVERVIEW") fetchAnalytics();
-    if (activeTab === "VENDORS") fetchVendors();
-    if (activeTab === "DELETIONS") fetchVendors();
-    if (activeTab === "ALL_USERS") fetchUsers();
-    if (activeTab === "ALL_VENDORS") fetchAllVendors();
-    if (activeTab === "LOCATIONS") fetchLocations();
-    if (activeTab === "AMENITIES") fetchAmenities();
-    if (activeTab === "PURPOSES") fetchPurposes();
+    const controller = new AbortController();
+    if (activeTab === "OVERVIEW") fetchAnalytics(false, controller.signal);
+    if (activeTab === "VENDORS") fetchVendors(false, controller.signal);
+    if (activeTab === "DELETIONS") fetchVendors(false, controller.signal);
+    if (activeTab === "ALL_USERS") fetchUsers(false, controller.signal);
+    if (activeTab === "ALL_VENDORS") fetchAllVendors(false, controller.signal);
+    if (activeTab === "LOCATIONS") fetchLocations(controller.signal);
+    if (activeTab === "AMENITIES") fetchAmenities(controller.signal);
+    if (activeTab === "PURPOSES") fetchPurposes(controller.signal);
     if (activeTab === "ARCHIVED_DATA") {
-      fetchArchivedHotels();
-      fetchAllVendors();
+      fetchArchivedHotels(false, controller.signal);
+      fetchAllVendors(false, controller.signal);
     }
+    return () => controller.abort();
   }, [activeTab]);
 
   // Background polling for badge counts (vendors, verifications, blogs)
   useEffect(() => {
+    const controller = new AbortController();
     const interval = setInterval(() => {
-      fetchVendors(true);
-      fetchVerifications(true);
-      fetchBlogs();
+      fetchVendors(true, controller.signal);
+      fetchVerifications(true, controller.signal);
+      fetchBlogs(controller.signal);
     }, 5000);
-    return () => clearInterval(interval);
+    return () => {
+      controller.abort();
+      clearInterval(interval);
+    };
   }, []);
 
-  async function fetchPurposes() {
-    const res = await fetch("/api/stay-purposes");
-    const data = await res.json();
-    if (Array.isArray(data)) setPurposes(data);
+  async function fetchPurposes(signal?: AbortSignal) {
+    try {
+      const res = await fetch("/api/stay-purposes", { signal });
+      const data = await res.json();
+      if (Array.isArray(data)) setPurposes(data);
+    } catch (err: any) {
+      if (err.name === 'AbortError') return;
+      console.error(err);
+    }
   }
 
   async function refreshAllData() {

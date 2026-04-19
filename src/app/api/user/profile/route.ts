@@ -14,6 +14,7 @@ export async function GET() {
         name: true,
         email: true,
         phone: true,
+        phoneCode: true,
         role: true,
         image: true,
         isVerified: true,
@@ -47,6 +48,7 @@ export async function PUT(req: Request) {
     
     const name = formData.get("name") as string;
     const phone = formData.get("phone") as string;
+    const phoneCode = formData.get("phoneCode") as string;
     const businessName = formData.get("businessName") as string | null;
     const imageFile = formData.get("image") as File | null;
 
@@ -74,6 +76,7 @@ export async function PUT(req: Request) {
       data: {
         name,
         phone,
+        phoneCode,
         ...(imagePath ? { image: imagePath } : {})
       },
       select: {
@@ -104,6 +107,7 @@ export async function PUT(req: Request) {
         name: true,
         email: true,
         phone: true,
+        phoneCode: true,
         role: true,
         image: true,
         isVerified: true,

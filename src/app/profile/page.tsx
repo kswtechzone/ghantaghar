@@ -15,6 +15,7 @@ export default function ProfilePage() {
     name: "",
     email: "",
     phone: "",
+    phoneCode: "+977",
     role: "",
     image: "",
     businessName: "",
@@ -42,6 +43,7 @@ export default function ProfilePage() {
           name: data.name || "",
           email: data.email || "",
           phone: data.phone || "",
+          phoneCode: data.phoneCode || "+977",
           role: data.role || "",
           image: data.image || "",
           businessName: data.vendorProfile?.businessName || "",
@@ -84,6 +86,7 @@ export default function ProfilePage() {
       const data = new FormData();
       data.append("name", formData.name);
       data.append("phone", formData.phone);
+      data.append("phoneCode", formData.phoneCode);
       if (formData.role === "VENDOR") {
         data.append("businessName", formData.businessName);
       }
@@ -228,13 +231,38 @@ export default function ProfilePage() {
             </div>
             <div style={{ flex: 1, minWidth: "250px" }}>
               <label className="label">Phone Number</label>
-              <input 
-                type="tel" 
-                className="input" 
-                value={formData.phone}
-                onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                placeholder="e.g. +977-XXXXXXXXXX"
-              />
+              <div style={{ display: "flex", gap: "0.5rem" }}>
+                <select 
+                  className="input" 
+                  value={formData.phoneCode} 
+                  onChange={(e) => setFormData({ ...formData, phoneCode: e.target.value })}
+                  style={{ width: "110px", flexShrink: 0 }}
+                >
+                  <option value="+977">🇳🇵 +977</option>
+                  <option value="+91">🇮🇳 +91</option>
+                  <option value="+1">🇺🇸 +1</option>
+                  <option value="+44">🇬🇧 +44</option>
+                  <option value="+61">🇦🇺 +61</option>
+                  <option value="+971">🇦🇪 +971</option>
+                  <option value="+974">🇶🇦 +974</option>
+                  <option value="+966">🇸🇦 +966</option>
+                  <option value="+60">🇲🇾 +60</option>
+                  <option value="+81">🇯🇵 +81</option>
+                  <option value="+82">🇰🇷 +82</option>
+                  <option value="+86">🇨🇳 +86</option>
+                  <option value="+65">🇸🇬 +65</option>
+                  <option value="+49">🇩🇪 +49</option>
+                  <option value="+33">🇫🇷 +33</option>
+                </select>
+                <input 
+                  type="text" 
+                  className="input" 
+                  required 
+                  placeholder="98XXXXXXXX"
+                  value={formData.phone}
+                  onChange={e => setFormData({ ...formData, phone: e.target.value })}
+                />
+              </div>
             </div>
           </div>
 

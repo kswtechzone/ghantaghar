@@ -16,6 +16,7 @@ function RegisterForm() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [phone, setPhone] = useState("");
+  const [phoneCode, setPhoneCode] = useState("+977");
   const [role, setRole] = useState(initialRole);
   const [error, setError] = useState("");
   const [showPasswordRules, setShowPasswordRules] = useState(false);
@@ -25,7 +26,7 @@ function RegisterForm() {
   const passwordValidation = useMemo(() => validatePassword(password), [password]);
 
   const passwordsMatch = password === confirmPassword;
-  const canSubmit = passwordValidation.isValid && confirmPassword.length > 0 && passwordsMatch && phone.trim().length > 0;
+  const canSubmit = passwordValidation.isValid && confirmPassword.length > 0 && passwordsMatch && phone.trim().length > 0 && phoneCode.length > 0;
 
   const passwordRules = [
     { label: "At least 8 characters", met: password.length >= 8 },
@@ -66,7 +67,7 @@ function RegisterForm() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, phone, role }),
+        body: JSON.stringify({ name, email, password, phone, phoneCode, role }),
       });
 
       if (!res.ok) {
@@ -114,7 +115,39 @@ function RegisterForm() {
           </div>
           <div>
             <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>Phone Number</label>
-            <input type="text" className="input" required value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
+            <div style={{ display: "flex", gap: "0.5rem" }}>
+              <select 
+                className="input" 
+                value={phoneCode} 
+                onChange={(e) => setPhoneCode(e.target.value)}
+                style={{ width: "110px", flexShrink: 0 }}
+              >
+                <option value="+977">🇳🇵 +977</option>
+                <option value="+91">🇮🇳 +91</option>
+                <option value="+1">🇺🇸 +1</option>
+                <option value="+44">🇬🇧 +44</option>
+                <option value="+61">🇦🇺 +61</option>
+                <option value="+971">🇦🇪 +971</option>
+                <option value="+974">🇶🇦 +974</option>
+                <option value="+966">🇸🇦 +966</option>
+                <option value="+60">🇲🇾 +60</option>
+                <option value="+81">🇯🇵 +81</option>
+                <option value="+82">🇰🇷 +82</option>
+                <option value="+86">🇨🇳 +86</option>
+                <option value="+65">🇸🇬 +65</option>
+                <option value="+49">🇩🇪 +49</option>
+                <option value="+33">🇫🇷 +33</option>
+              </select>
+              <input 
+                type="text" 
+                className="input" 
+                required 
+                placeholder="98XXXXXXXX"
+                value={phone} 
+                onChange={(e) => setPhone(e.target.value)} 
+                maxLength={20} 
+              />
+            </div>
           </div>
           <div>
             <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>Password</label>

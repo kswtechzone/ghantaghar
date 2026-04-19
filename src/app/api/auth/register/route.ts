@@ -13,11 +13,12 @@ export async function POST(req: Request) {
     const email = sanitizeInput(body.email || "", 254).toLowerCase();
     const password = typeof body.password === "string" ? body.password : "";
     const phone = sanitizeInput(body.phone || "", 20);
+    const phoneCode = sanitizeInput(body.phoneCode || "", 10);
     const role = body.role;
 
     // Required fields
-    if (!name || !email || !password || !phone) {
-      return NextResponse.json({ error: "Missing required fields (Name, Email, Password, and Phone are all mandatory)" }, { status: 400 });
+    if (!name || !email || !password || !phone || !phoneCode) {
+      return NextResponse.json({ error: "Missing required fields (Name, Email, Password, Phone, and Country Code are mandatory)" }, { status: 400 });
     }
 
     // Email format check
@@ -55,6 +56,7 @@ export async function POST(req: Request) {
         passwordHash,
         role: validRole,
         phone,
+        phoneCode,
       },
     });
 

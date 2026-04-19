@@ -48,6 +48,9 @@ export default function AdminVendorsDirectoryTab({
                 <td style={{ padding: "1rem" }}>
                   <div style={{ fontWeight: 500 }}>{v.user?.name}</div>
                   <div style={{ fontSize: "0.85rem", color: "var(--secondary-foreground)" }}>{v.user?.email}</div>
+                  <div style={{ fontSize: "0.85rem", color: "var(--secondary-foreground)", marginTop: "0.25rem" }}>
+                    {v.user?.phone ? `${v.user.phoneCode || ""} ${v.user.phone}` : "No contact info"}
+                  </div>
                 </td>
                 <td style={{ padding: "1rem" }}>
                   {v.hotels?.length || 0} Property

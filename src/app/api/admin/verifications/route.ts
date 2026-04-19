@@ -18,6 +18,7 @@ export async function GET() {
             name: true,
             email: true,
             phone: true,
+            phoneCode: true,
             role: true
           }
         }

@@ -46,6 +46,7 @@ export default function AdminUsersDirectoryTab({
           <thead>
             <tr style={{ borderBottom: "2px solid var(--border)", textAlign: "left" }}>
               <th style={{ padding: "1rem" }}>User</th>
+              <th style={{ padding: "1rem" }}>Contact</th>
               <th style={{ padding: "1rem" }}>Role</th>
               <th style={{ padding: "1rem" }}>Status</th>
               <th style={{ padding: "1rem" }}>Joined</th>
@@ -60,6 +61,9 @@ export default function AdminUsersDirectoryTab({
                 <td style={{ padding: "1rem" }}>
                   <div style={{ fontWeight: 600 }}>{u.name}</div>
                   <div style={{ fontSize: "0.85rem", color: "var(--secondary-foreground)" }}>{u.email}</div>
+                </td>
+                <td style={{ padding: "1rem", fontSize: "0.875rem" }}>
+                  {u.phone ? `${u.phoneCode || ""} ${u.phone}` : "N/A"}
                 </td>
                 <td style={{ padding: "1rem" }}>
                   <span style={{ 

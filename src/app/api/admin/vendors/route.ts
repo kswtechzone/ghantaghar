@@ -10,7 +10,7 @@ export async function GET() {
       include: {
         hotels: true,
         user: {
-          select: { name: true, email: true, phone: true, isVerified: true }
+          select: { name: true, email: true, phone: true, phoneCode: true, isVerified: true }
         }
       }
     });

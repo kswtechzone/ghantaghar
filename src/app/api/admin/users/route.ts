@@ -13,6 +13,8 @@ export async function GET() {
         email: true,
         role: true,
         isVerified: true,
+        phone: true,
+        phoneCode: true,
         createdAt: true,
         image: true
       },

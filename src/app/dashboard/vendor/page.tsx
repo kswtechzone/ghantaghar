@@ -114,105 +114,122 @@ export default function VendorDashboard() {
   const [docType, setDocType] = useState("PASSPORT");
   const [uploadingId, setUploadingId] = useState(false);
 
-  const fetchHotels = () => {
-    fetch("/api/vendor/hotels")
+  const fetchHotels = (signal?: AbortSignal) => {
+    fetch("/api/vendor/hotels", { signal })
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data)) setHotels(data);
         else if (data.error) setError(data.error);
         setLoading(false);
       }).catch(err => {
+        if (err.name === 'AbortError') return;
         console.error(err);
         setError("Unable to connect to your property records.");
         setLoading(false);
       });
   };
 
-  const fetchProfile = () => {
-    fetch("/api/user/profile")
+  const fetchProfile = (signal?: AbortSignal) => {
+    fetch("/api/user/profile", { signal })
       .then(res => res.json())
       .then(data => {
         if (data && data.vendorProfile) {
           setVendorProfile(data.vendorProfile);
           setUserProfile(data);
         }
+      }).catch(err => {
+        if (err.name === 'AbortError') return;
+        console.error(err);
       });
   };
 
-  const fetchLocations = () => {
-    fetch("/api/locations")
+  const fetchLocations = (signal?: AbortSignal) => {
+    fetch("/api/locations", { signal })
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data)) setLocations(data);
+      }).catch(err => {
+        if (err.name === 'AbortError') return;
+        console.error(err);
       });
   };
 
-  const fetchAmenities = () => {
-    fetch("/api/amenities")
+  const fetchAmenities = (signal?: AbortSignal) => {
+    fetch("/api/amenities", { signal })
       .then(res => res.json())
       .then(data => {
         if (data && data.hotelAmenities) setAmenities(data);
+      }).catch(err => {
+        if (err.name === 'AbortError') return;
+        console.error(err);
       });
   };
 
-  const fetchDocuments = () => {
-    fetch("/api/user/verification")
+  const fetchDocuments = (signal?: AbortSignal) => {
+    fetch("/api/user/verification", { signal })
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data)) setUserDocs(data);
-      }).catch(err => console.error(err));
-  };
-
-  const fetchPurposes = () => {
-    fetch("/api/stay-purposes")
-      .then(res => res.json())
-      .then(data => {
-        if (Array.isArray(data)) setAllPurposes(data);
+      }).catch(err => {
+        if (err.name === 'AbortError') return;
+        console.error(err);
       });
   };
 
-  const fetchBlogs = () => {
-    fetch("/api/blogs")
+  const fetchPurposes = (signal?: AbortSignal) => {
+    fetch("/api/stay-purposes", { signal })
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data)) setAllPurposes(data);
+      }).catch(err => {
+        if (err.name === 'AbortError') return;
+        console.error(err);
+      });
+  };
+
+  const fetchBlogs = (signal?: AbortSignal) => {
+    fetch("/api/blogs", { signal })
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data)) setBlogs(data);
-      }).catch(err => console.error(err));
+      }).catch(err => {
+        if (err.name === 'AbortError') return;
+        console.error(err);
+      });
   };
 
   useEffect(() => {
     setHasMounted(true);
+    const controller = new AbortController();
 
-
-    // Initial tab sync logic moved to TabSync component
-
-
-    fetchHotels();
-    fetchProfile();
-    fetchLocations();
-    fetchAmenities();
-    fetchPurposes();
-    fetchDocuments();
-    fetchVendorBookings();
-    fetchBlogs();
+    fetchHotels(controller.signal);
+    fetchProfile(controller.signal);
+    fetchLocations(controller.signal);
+    fetchAmenities(controller.signal);
+    fetchPurposes(controller.signal);
+    fetchDocuments(controller.signal);
+    fetchVendorBookings(controller.signal);
+    fetchBlogs(controller.signal);
 
     // Background polling for badge counts (bookings, blogs)
     const interval = setInterval(() => {
-      fetchVendorBookings();
-      fetchBlogs();
+      fetchVendorBookings(controller.signal);
+      fetchBlogs(controller.signal);
     }, 5000);
 
     const handleResize = () => setIsMobile(window.innerWidth < 1024);
     handleResize();
     window.addEventListener("resize", handleResize);
     return () => {
+      controller.abort();
       window.removeEventListener("resize", handleResize);
       clearInterval(interval);
     };
   }, []);
 
-  const fetchVendorBookings = () => {
+  const fetchVendorBookings = (signal?: AbortSignal) => {
     setLoadingBookings(true);
-    fetch("/api/vendor/bookings")
+    fetch("/api/vendor/bookings", { signal })
       .then(res => {
         if (!res.ok) throw new Error("Connection lost: Unable to fetch bookings.");
         return res.json();
@@ -222,15 +239,16 @@ export default function VendorDashboard() {
         setLoadingBookings(false);
       })
       .catch(err => {
+        if (err.name === 'AbortError') return;
         console.error(err);
         setLoadingBookings(false);
       });
   };
 
-  const fetchAnalytics = () => {
+  const fetchAnalytics = (signal?: AbortSignal) => {
     setLoadingAnalytics(true);
     setError(null);
-    fetch("/api/vendor/analytics")
+    fetch("/api/vendor/analytics", { signal })
       .then(res => {
         if (!res.ok) throw new Error("Dashboard data currently unavailable.");
         return res.json();
@@ -240,6 +258,7 @@ export default function VendorDashboard() {
         setLoadingAnalytics(false);
       })
       .catch(err => {
+        if (err.name === 'AbortError') return;
         console.error(err);
         setError(err.message);
         setLoadingAnalytics(false);

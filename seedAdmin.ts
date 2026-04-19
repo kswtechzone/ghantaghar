@@ -10,14 +10,16 @@ async function main() {
     where: { email: "admin@hourlyplace.com" },
     update: {
       role: "ADMIN",
-      phone: "0000000000" // Ensure existing admin has a phone number
+      phone: "0000000000",
+      phoneCode: "+977"
     },
     create: {
       name: "Super Admin",
       email: "admin@hourlyplace.com",
       passwordHash: passwordHash,
       role: "ADMIN",
-      phone: "0000000000"
+      phone: "0000000000",
+      phoneCode: "+977"
     }
   });
 

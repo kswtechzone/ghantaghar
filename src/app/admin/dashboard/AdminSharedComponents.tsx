@@ -132,7 +132,7 @@ export function VendorRow({ vendor, onUpdate, setActiveTab }: { vendor: any, onU
         <div style={{ flex: "1 1 300px" }}>
           <h4 style={{ margin: "0 0 0.25rem 0", fontSize: "1.25rem" }}>{vendor.businessName}</h4>
           <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--secondary-foreground)" }}>
-            Owner: {vendor.user?.name} ({vendor.user?.email}) 
+            Owner: {vendor.user?.name} ({vendor.user?.email}) • {vendor.user?.phone ? `${vendor.user.phoneCode || ""} ${vendor.user.phone}` : "No phone"}
             {vendor.user?.isVerified ? (
               <span style={{ color: "var(--success)", fontSize: "0.75rem", fontWeight: "bold", marginLeft: "0.5rem" }}>✅ ID Verified</span>
             ) : (
@@ -283,7 +283,7 @@ export function UserVerificationRow({ doc, onUpdate }: { doc: any, onUpdate: () 
       <div>
         <h4 style={{ margin: "0 0 0.5rem 0" }}>{doc.user?.name}</h4>
         <p style={{ margin: "0 0 0.5rem 0", fontSize: "0.875rem", color: "var(--secondary-foreground)" }}>
-          {doc.user?.email} • Role: {doc.user?.role}
+          {doc.user?.email} • {doc.user?.phone ? `${doc.user.phoneCode || ""} ${doc.user.phone}` : "No phone"} • Role: {doc.user?.role}
         </p>
         <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
           <span style={{ fontSize: "0.875rem", fontWeight: "bold", color: "var(--primary)" }}>Type: {doc.documentType}</span>

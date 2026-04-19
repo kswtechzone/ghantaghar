@@ -96,7 +96,7 @@ export default async function RootLayout({
           {children}
         </main>
 
-        <Footer />
+        <Footer userRole={user?.role} />
       </body>
     </html>
   );
