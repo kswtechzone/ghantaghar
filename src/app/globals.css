@@ -543,48 +543,61 @@ a {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background-color: var(--background);
+  background-color: rgba(15, 23, 42, 0.98); /* Force a high-contrast dark background for loader */
   z-index: 9999;
+  backdrop-filter: blur(8px);
+}
+
+[data-theme='light'] .loader-container {
+  background-color: rgba(248, 250, 252, 0.98);
 }
 
 .loader-hourglass {
   position: relative;
-  width: 40px;
-  height: 60px;
-  animation: hourglass-rotate 2.5s ease-in-out infinite;
-  margin-bottom: 2rem;
+  width: 44px;
+  height: 64px;
+  animation: hourglass-rotate 2s ease-in-out infinite;
+  margin-bottom: 2.5rem;
+  border: 2px solid var(--primary); /* Outer glass frame */
+  border-radius: 4px;
+  padding: 2px;
+  box-shadow: 0 0 15px rgba(166, 118, 83, 0.3);
 }
 
 .loader-hourglass::before,
 .loader-hourglass::after {
   content: "";
   position: absolute;
-  left: 0;
+  left: 50%;
+  transform: translateX(-50%);
   width: 0;
   height: 0;
-  border-left: 20px solid transparent;
-  border-right: 20px solid transparent;
+  border-left: 18px solid transparent;
+  border-right: 18px solid transparent;
 }
 
 .loader-hourglass::before {
-  top: 0;
-  border-top: 30px solid var(--primary);
-  animation: sand-top 2.5s ease-in-out infinite;
+  top: 4px;
+  border-top: 26px solid #A67653; /* Use hardcoded primary for visibility fallback */
+  border-top-color: var(--primary);
+  animation: sand-top 2s ease-in-out infinite;
   transform-origin: 50% 100%;
 }
 
 .loader-hourglass::after {
-  bottom: 0;
-  border-bottom: 30px solid var(--primary);
-  animation: sand-bottom 2.5s ease-in-out infinite;
+  bottom: 4px;
+  border-bottom: 26px solid #A67653;
+  border-bottom-color: var(--primary);
+  animation: sand-bottom 2s ease-in-out infinite;
   transform-origin: 50% 100%;
 }
 
 .loader-logo {
-  font-size: 1.75rem;
+  font-size: 2rem;
   font-weight: 800;
   color: var(--primary);
   letter-spacing: -0.02em;
+  text-shadow: 0 0 20px rgba(166, 118, 83, 0.2);
   animation: pulse-gentle 2s ease-in-out infinite;
 }
 
