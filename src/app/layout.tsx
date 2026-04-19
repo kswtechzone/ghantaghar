@@ -6,6 +6,8 @@ import UserMenu from "@/components/UserMenu";
 import NotificationBell from "@/components/NotificationBell";
 import Footer from "@/components/Footer";
 import CountryFlag from "@/components/CountryFlag";
+import NavigationProgressBar from "@/components/NavigationProgressBar";
+import { Suspense } from "react";
 
 export default async function RootLayout({
   children,
@@ -21,6 +23,9 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body>
+        <Suspense fallback={null}>
+          <NavigationProgressBar />
+        </Suspense>
         <header style={{ 
           backgroundColor: "var(--primary)",
           color: "var(--primary-foreground)",

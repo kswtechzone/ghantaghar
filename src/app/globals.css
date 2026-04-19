@@ -513,8 +513,64 @@ a {
   }
 }
 
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pulse-gentle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(0.98); }
+}
+
+@keyframes progress-loading {
+  0% { width: 0; left: 0; }
+  50% { width: 70%; left: 0; }
+  100% { width: 100%; left: 0; opacity: 0; }
+}
+
 .animate-fade-in {
   animation: fadeIn 0.4s ease forwards;
+}
+
+/* Loading Components */
+.loader-container {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--background);
+  z-index: 9999;
+}
+
+.loader-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid var(--secondary);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 1.5rem;
+}
+
+.loader-logo {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--primary);
+  letter-spacing: -0.02em;
+  animation: pulse-gentle 2s ease-in-out infinite;
+}
+
+.top-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: var(--primary);
+  z-index: 10000;
+  box-shadow: 0 0 10px rgba(166, 118, 83, 0.5);
+  transition: width 0.3s ease;
 }
 
 .blog-card:hover {
