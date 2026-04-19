@@ -38,14 +38,11 @@ jobs:
           # Copy public assets into standalone directory
           cp -r public .next/standalone/public
 
-      - name: 📂 Deploy via FTP
+      - name: 📂 Sync files
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
-          server: titan.mysecurecloudserver.com
-          username: hourlyplace_test
+          server: ftp.ghantaaghar.com
+          username: hourlyplace_test@hourlyplace.kswtechzone.com
           password: ${{ secrets.FTP_PASSWORD }}
           port: 21
-          secure: false
-          local-dir: .next/standalone/
-          server-dir: /
-          dangerous-clean-slate: false
+          protocol: ftp
