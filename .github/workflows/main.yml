@@ -41,7 +41,7 @@ jobs:
       - name: 📂 Sync files
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
-          server: ftp.ghantaaghar.com
+          server: 65.109.25.210
           username: hourlyplace_test@hourlyplace.kswtechzone.com
           password: ${{ secrets.FTP_PASSWORD }}
           port: 21
