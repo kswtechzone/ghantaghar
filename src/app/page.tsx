@@ -9,13 +9,21 @@ export const revalidate = 60; // Revalidate cache every 60 seconds
 export default async function Home() {
   let hotels: any[] = [];
   try {
-    // Fetch ALL APPROVED hotels to determine the best cities by actual guest ratings
+    // Fetch a sample of APPROVED hotels to determine best cities efficiently
     hotels = (await prisma.hotel.findMany({
       where: { 
         status: "APPROVED",
         vendor: { is: { approvalStatus: "APPROVED", isArchived: false } }
       } as any,
-      include: { reviews: true } as any
+      select: {
+        id: true,
+        city: true,
+        createdAt: true,
+        reviews: {
+          select: { rating: true }
+        }
+      } as any,
+      take: 200, // Safety limit for home page aggregation
     })) as any[];
   } catch (error) {
     console.error("Failed to fetch hotels for Home page:", error);

@@ -236,7 +236,7 @@ export default function ProfilePage() {
                   className="input" 
                   value={formData.phoneCode} 
                   onChange={(e) => setFormData({ ...formData, phoneCode: e.target.value })}
-                  style={{ width: "110px" }}
+                  style={{ width: "140px" }}
                 >
                   <option value="+977">🇳🇵 +977</option>
                   <option value="+91">🇮🇳 +91</option>

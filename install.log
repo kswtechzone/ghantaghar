@@ -1,0 +1,7 @@
+[2026-04-19T17:22:25.690Z] [INFO] Starting Installation Diagnostic Check...
+[2026-04-19T17:22:25.695Z] [INFO] .env file detected.
+[2026-04-19T17:22:25.695Z] [INFO] Attempting to connect to the database...
+[2026-04-19T17:22:28.010Z] [INFO] Database connection successful.
+[2026-04-19T17:22:28.392Z] [INFO] Current user count in database: 3
+[2026-04-19T17:22:28.400Z] [INFO] Public uploads directory detected.
+[2026-04-19T17:22:28.400Z] [INFO] Diagnostic Check Completed.
