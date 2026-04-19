@@ -144,6 +144,35 @@ export default function VendorBookingsTab({
                         </div>
                       )}
                     </>
+                  ) : book.status === "CANCEL_REQUESTED" ? (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", alignItems: "flex-end", marginTop: "0.5rem" }}>
+                      <span style={{
+                        padding: "0.3rem 0.6rem",
+                        borderRadius: "var(--radius)",
+                        fontSize: "0.875rem",
+                        fontWeight: "bold",
+                        backgroundColor: "#f59e0b",
+                        color: "white"
+                      }}>
+                        CANCEL REQUESTED
+                      </span>
+                      <div style={{ display: "flex", gap: "0.5rem" }}>
+                        <button 
+                          className="btn btn-outline" 
+                          style={{ color: "var(--success)", borderColor: "var(--success)", padding: "0.25rem 0.5rem", fontSize: "0.75rem" }}
+                          onClick={() => handleUpdateBookingStatus(book.id, "CANCELLED")}
+                        >
+                          Approve Cancel
+                        </button>
+                        <button 
+                          className="btn btn-outline" 
+                          style={{ color: "var(--destructive)", borderColor: "var(--destructive)", padding: "0.25rem 0.5rem", fontSize: "0.75rem" }}
+                          onClick={() => handleUpdateBookingStatus(book.id, "ACCEPTED")}
+                        >
+                          Deny Cancel
+                        </button>
+                      </div>
+                    </div>
                   ) : (
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.25rem", marginTop: "0.5rem" }}>
                       <span style={{
@@ -151,7 +180,10 @@ export default function VendorBookingsTab({
                         borderRadius: "var(--radius)",
                         fontSize: "0.875rem",
                         fontWeight: "bold",
-                        backgroundColor: book.status === "ACCEPTED" ? "var(--success)" : "var(--destructive)",
+                        backgroundColor: 
+                          book.status === "ACCEPTED" ? "var(--success)" : 
+                          book.status === "CANCELLED" ? "#6b7280" : 
+                          "var(--destructive)",
                         color: "white"
                       }}>
                         {book.status}

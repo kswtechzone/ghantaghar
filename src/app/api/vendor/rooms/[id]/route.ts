@@ -63,7 +63,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
-    const { title, category, description, pricing, amenities, isVisible } = body;
+    const { title, category, description, pricing, amenities, isVisible, dynamicPricing } = body;
     const dataToUpdate: any = {};
     
     if (title) dataToUpdate.title = title;
@@ -95,10 +95,27 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       };
     }
 
+    if (Array.isArray(dynamicPricing)) {
+      dataToUpdate.dynamicPricing = {
+        deleteMany: {},
+        create: dynamicPricing.map((dp: any) => ({
+          type: dp.type,
+          date: dp.date || null,
+          dayOfWeek: dp.dayOfWeek !== null && dp.dayOfWeek !== undefined ? Number(dp.dayOfWeek) : null,
+          price3hr: parseFloat(dp.price3hr) || null,
+          price6hr: parseFloat(dp.price6hr) || null,
+          price12hr: parseFloat(dp.price12hr) || null,
+          price24hr: parseFloat(dp.price24hr) || null,
+          description: dp.description || ""
+        }))
+      };
+    }
+
     await prisma.room.update({
       where: { id },
       data: dataToUpdate
     });
+
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

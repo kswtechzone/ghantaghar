@@ -5,12 +5,12 @@
             <key>Hostname</key>
             <string>ftp.ghantaaghar.com</string>
             <key>Nickname</key>
-            <string>Hourlyplace@hourlyplace.kswtechzone.com </string>
+            <string>hourlyplace_test@hourlyplace.kswtechzone.com </string>
             <key>Port</key>
             <string>21</string>
             <key>Protocol</key>
             <string>ftp</string>
             <key>Username</key>
-            <string>Hourlyplace@hourlyplace.kswtechzone.com</string>
+            <string>hourlyplace_test@hourlyplace.kswtechzone.com</string>
         </dict>
 </plist>

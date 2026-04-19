@@ -2,13 +2,36 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcrypt";
 import { signToken } from "@/lib/jwt";
+import { validatePassword, sanitizeInput, isValidEmail } from "@/lib/validation";
 
 export async function POST(req: Request) {
   try {
-    const { name, email, password, role, phone } = await req.json();
+    const body = await req.json();
 
+    // Extract & sanitize inputs
+    const name = sanitizeInput(body.name || "", 100);
+    const email = sanitizeInput(body.email || "", 254).toLowerCase();
+    const password = typeof body.password === "string" ? body.password : "";
+    const phone = sanitizeInput(body.phone || "", 20);
+    const role = body.role;
+
+    // Required fields
     if (!name || !email || !password) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    }
+
+    // Email format check
+    if (!isValidEmail(email)) {
+      return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
+    }
+
+    // Password policy enforcement
+    const passwordCheck = validatePassword(password);
+    if (!passwordCheck.isValid) {
+      return NextResponse.json(
+        { error: "Password does not meet requirements: " + passwordCheck.errors.join(" ") },
+        { status: 400 }
+      );
     }
 
     // Role validation
@@ -22,7 +45,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Email already in use" }, { status: 409 });
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    // bcrypt with cost factor 12 (stronger than default 10)
+    const passwordHash = await bcrypt.hash(password, 12);
 
     const user = await prisma.user.create({
       data: {
@@ -76,7 +100,7 @@ export async function POST(req: Request) {
 
     return response;
   } catch (error) {
-    console.error("Registraton Error:", error);
+    console.error("Registration Error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

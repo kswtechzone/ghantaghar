@@ -1,40 +1,32 @@
-name: 🚀 Deploy Hourlyplace to cPanel
+name: Deploy Next.js to cPanel via FTP
 
 on:
   push:
-    branches: [ "main" ]
+    branches:
+      - main
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    
-    env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
     steps:
-      - name: 🚚 Get latest code
-        uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v3
 
-      - name: 🧱 Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
-
-      - name: 📦 Install dependencies
+      - name: Install dependencies
         run: npm install
 
-      - name: 💎 Generate Prisma Client
-        run: npx prisma generate
-
-      - name: 🏗️ Build Project
+      - name: Build Next.js app
         run: npm run build
 
+      - name: Export static files
+        run: npm run export
 
-      - name: 📂 Sync files via FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+      - name: Deploy via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.4
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          
+          local-dir: out/
+          server-dir: /hourlyplace.kswtechzone.com

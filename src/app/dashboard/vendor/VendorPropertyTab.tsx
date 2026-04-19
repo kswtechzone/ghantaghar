@@ -37,9 +37,10 @@ export default function VendorPropertyTab(props: any) {
     selectedRoomAmenities, setSelectedRoomAmenities,
     price3, setPrice3, price6, setPrice6, price12, setPrice12, price24, setPrice24,
     setRoomImageFile,
-    
+    dynamicPricing = [], setDynamicPricing,
     fetchHotels
   } = props;
+
 
   if (loading) return <p>Loading your hotel profile...</p>;
 
@@ -555,6 +556,153 @@ export default function VendorPropertyTab(props: any) {
                 Leave a field empty if you do not offer that stay duration.
               </p>
             </div>
+
+            {/* Section: Dynamic Pricing */}
+            <div className="form-section">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+                <h3>Dynamic Pricing & Special Rates</h3>
+                <button 
+                  type="button" 
+                  className="btn btn-outline" 
+                  style={{ fontSize: "0.75rem", padding: "0.25rem 0.75rem" }}
+                  onClick={() => {
+                    const newRule = { 
+                      id: `temp-${Date.now()}`, 
+                      type: "DATE", 
+                      date: new Date().toISOString().split('T')[0], 
+                      dayOfWeek: 0, 
+                      price3hr: price3, 
+                      price6hr: price6, 
+                      price12hr: price12, 
+                      price24hr: price24, 
+                      description: "" 
+                    };
+                    setDynamicPricing([...dynamicPricing, newRule]);
+                  }}
+                >
+                  + Add Special Rate
+                </button>
+              </div>
+
+              {dynamicPricing.length > 0 ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                  {dynamicPricing.map((rule: any, idx: number) => (
+                    <div key={rule.id || idx} style={{ padding: "1rem", border: "1px solid var(--border)", borderRadius: "var(--radius)", backgroundColor: "var(--card)" }}>
+                      <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", marginBottom: "1rem" }}>
+                        <div style={{ flex: "1 1 150px" }}>
+                          <label style={{ display: "block", marginBottom: "0.25rem", fontSize: "0.7rem", fontWeight: "bold" }}>Apply By</label>
+                          <select 
+                            className="input" 
+                            style={{ padding: "0.35rem" }}
+                            value={rule.type} 
+                            onChange={(e) => {
+                              const updated = [...dynamicPricing];
+                              updated[idx].type = e.target.value;
+                              setDynamicPricing(updated);
+                            }}
+                          >
+                            <option value="DATE">Specific Date</option>
+                            <option value="DAY">Recurring Day</option>
+                          </select>
+                        </div>
+
+                        {rule.type === "DATE" ? (
+                          <div style={{ flex: "1 1 150px" }}>
+                            <label style={{ display: "block", marginBottom: "0.25rem", fontSize: "0.7rem", fontWeight: "bold" }}>Date</label>
+                            <input 
+                              type="date" 
+                              className="input" 
+                              style={{ padding: "0.35rem" }}
+                              value={rule.date || ""} 
+                              onChange={(e) => {
+                                const updated = [...dynamicPricing];
+                                updated[idx].date = e.target.value;
+                                setDynamicPricing(updated);
+                              }}
+                            />
+                          </div>
+                        ) : (
+                          <div style={{ flex: "1 1 150px" }}>
+                            <label style={{ display: "block", marginBottom: "0.25rem", fontSize: "0.7rem", fontWeight: "bold" }}>Day of Week</label>
+                            <select 
+                              className="input" 
+                              style={{ padding: "0.35rem" }}
+                              value={rule.dayOfWeek} 
+                              onChange={(e) => {
+                                const updated = [...dynamicPricing];
+                                updated[idx].dayOfWeek = parseInt(e.target.value);
+                                setDynamicPricing(updated);
+                              }}
+                            >
+                              <option value={0}>Sunday</option>
+                              <option value={1}>Monday</option>
+                              <option value={2}>Tuesday</option>
+                              <option value={3}>Wednesday</option>
+                              <option value={4}>Thursday</option>
+                              <option value={5}>Friday</option>
+                              <option value={6}>Saturday</option>
+                            </select>
+                          </div>
+                        )}
+
+                        <div style={{ flex: "2 1 200px" }}>
+                          <label style={{ display: "block", marginBottom: "0.25rem", fontSize: "0.7rem", fontWeight: "bold" }}>Label / Description</label>
+                          <input 
+                            type="text" 
+                            placeholder="e.g. New Year Special, Weekend Rate" 
+                            className="input" 
+                            style={{ padding: "0.35rem" }}
+                            value={rule.description || ""} 
+                            onChange={(e) => {
+                              const updated = [...dynamicPricing];
+                              updated[idx].description = e.target.value;
+                              setDynamicPricing(updated);
+                            }}
+                          />
+                        </div>
+
+                        <button 
+                          type="button" 
+                          onClick={() => setDynamicPricing(dynamicPricing.filter((_: any, i: number) => i !== idx))}
+                          style={{ alignSelf: "flex-end", padding: "0.5rem", color: "var(--destructive)", cursor: "pointer", background: "none", border: "none", fontSize: "1.2rem" }}
+                          title="Remove Rule"
+                        >
+                          🗑️
+                        </button>
+                      </div>
+
+                      <div className="pricing-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(80px, 1fr))", gap: "0.5rem" }}>
+                        {["3hr", "6hr", "12hr", "24hr"].map(dur => (
+                          <div key={dur}>
+                            <label style={{ display: "block", marginBottom: "0.2rem", fontSize: "0.6rem", textTransform: "uppercase" }}>{dur.replace('hr', ' Hrs')}</label>
+                            <div style={{ position: "relative" }}>
+                              <span style={{ position: "absolute", left: "0.4rem", top: "50%", transform: "translateY(-50%)", fontSize: "0.75rem", opacity: 0.5 }}>$</span>
+                              <input 
+                                type="number" 
+                                step="0.01" 
+                                className="input" 
+                                style={{ padding: "0.25rem 0.25rem 0.25rem 1rem", fontSize: "0.85rem" }}
+                                value={(rule as any)[`price${dur}`] || ""} 
+                                onChange={(e) => {
+                                  const updated = [...dynamicPricing];
+                                  (updated[idx] as any)[`price${dur}`] = e.target.value;
+                                  setDynamicPricing(updated);
+                                }} 
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ textAlign: "center", padding: "1.5rem", border: "1px dashed var(--border)", borderRadius: "var(--radius)", opacity: 0.6 }}>
+                  No special rates configured for this room yet.
+                </div>
+              )}
+            </div>
+
 
             {/* Section: Media */}
             {!isEditingRoomId && (

@@ -3,198 +3,210 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
 model User {
-  id            String         @id @default(uuid())
-  name          String
-  email         String         @unique
-  phone         String?
-  image         String?        // Profile picture
-  passwordHash  String
-  role          String         @default("USER") // USER, VENDOR, ADMIN
-  isVerified    Boolean        @default(false)
-  lastCountryCode String?      // For "Login Place" flag persistence
+  id              String         @id @default(uuid())
+  name            String
+  email           String         @unique
+  phone           String?
+  passwordHash    String
+  role            String         @default("USER")
+  isVerified      Boolean        @default(false)
   createdAt       DateTime       @default(now())
-
-  documents     UserDocument[]
-  vendorProfile Vendor?
-  bookings      Booking[]
-  reviews       Review[]
-  favorites     Favorite[]
-  notifications Notification[]
-  blogs         Blog[]
+  image           String?        @db.Text
+  lastCountryCode String?
+  blogs           Blog[]
+  bookings        Booking[]
+  favorites       Favorite[]
+  notifications   Notification[]
+  reviews         Review[]
+  documents       UserDocument[]
+  vendorProfile   Vendor?
 }
 
 model UserDocument {
   id                 String   @id @default(uuid())
   userId             String
-  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   documentType       String
-  documentUrl        String
-  verificationStatus String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  documentUrl        String   @db.Text
+  verificationStatus String   @default("PENDING")
   uploadedAt         DateTime @default(now())
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Vendor {
-  id              String   @id @default(uuid())
-  userId          String   @unique
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id              String    @id @default(uuid())
+  userId          String    @unique
   businessName    String
-  approvalStatus  String   @default("PENDING") // PENDING, APPROVED, REJECTED
-  adminFeedback   String?
-  deletionRequest Boolean  @default(false)
-  isArchived      Boolean  @default(false)
+  approvalStatus  String    @default("PENDING")
+  adminFeedback   String?   @db.Text
+  deletionRequest Boolean   @default(false)
+  isArchived      Boolean   @default(false)
   archivedAt      DateTime?
-  createdAt       DateTime @default(now())
-
-  hotels         Hotel[]
-  blogs          Blog[]
+  createdAt       DateTime  @default(now())
+  blogs           Blog[]
+  hotels          Hotel[]
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Hotel {
-  id          String   @id @default(uuid())
-  vendorId    String
-  vendor      Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  name        String
-  location    String   // Legacy placeholder field, keeping to prevent breaking old DB rows for now
-  country     String?
-  district    String?
-  city        String?
-  street      String?
-  zipCode     String?
-  coverImage  String?
-  registrationDoc String?
-  googleMapsLink  String?
-  description String
-  status      String   @default("PENDING") // PENDING, APPROVED, SUSPENDED
-  createdAt   DateTime @default(now())
-
-  rooms           Room[]
-  images          HotelImage[]
-  reviews         Review[]
+  id              String                @id @default(uuid())
+  vendorId        String
+  name            String
+  location        String
+  country         String?
+  district        String?
+  city            String?
+  street          String?
+  zipCode         String?
+  coverImage      String?               @db.Text
+  registrationDoc String?               @db.Text
+  googleMapsLink  String?               @db.Text
+  description     String                @db.Text
+  status          String                @default("PENDING")
+  createdAt       DateTime              @default(now())
   favorites       Favorite[]
+  vendor          Vendor                @relation(fields: [vendorId], references: [id], onDelete: Cascade)
   hotelAmenities  HotelAmenityMapping[]
+  images          HotelImage[]
   stayPurposes    HotelPurposeMapping[]
+  reviews         Review[]
+  rooms           Room[]
 }
 
 model Room {
-  id          String   @id @default(uuid())
-  hotelId     String
-  hotel       Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
-  title       String
-  category    String   // STANDARD, ECONOMIC, PREMIUM
-  description String
-  isVisible   Boolean  @default(true)
-  createdAt   DateTime @default(now())
-
-  amenities   RoomAmenityMapping[]
-  pricing     RoomPricing?
-  images      RoomImage[]
-  bookings    Booking[]
-  reviews     Review[]
+  id             String               @id @default(uuid())
+  hotelId        String
+  title          String
+  category       String
+  description    String               @db.Text
+  isVisible      Boolean              @default(true)
+  createdAt      DateTime             @default(now())
+  bookings       Booking[]
+  dynamicPricing DynamicPricing[]
+  reviews        Review[]
+  hotel          Hotel                @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  amenities      RoomAmenityMapping[]
+  images         RoomImage[]
+  pricing        RoomPricing?
 }
 
 model RoomAmenity {
-  id    String @id @default(uuid())
-  name  String @unique // AC, TV, WiFi, Balcony, etc.
-
+  id    String               @id @default(uuid())
+  name  String               @unique
   rooms RoomAmenityMapping[]
 }
 
 model RoomAmenityMapping {
-  id          String      @id @default(uuid())
-  roomId      String
-  room        Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  amenityId   String
-  amenity     RoomAmenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+  id        String      @id @default(uuid())
+  roomId    String
+  amenityId String
+  amenity   RoomAmenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+  room      Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
 
   @@unique([roomId, amenityId])
 }
 
 model HotelAmenity {
-  id    String @id @default(uuid())
-  name  String @unique // Parking, Bar, 24/7 Desk, etc.
-
+  id     String                @id @default(uuid())
+  name   String                @unique
   hotels HotelAmenityMapping[]
 }
 
 model HotelAmenityMapping {
-  id          String      @id @default(uuid())
-  hotelId     String
-  hotel       Hotel       @relation(fields: [hotelId], references: [id], onDelete: Cascade)
-  amenityId   String
-  amenity     HotelAmenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+  id        String       @id @default(uuid())
+  hotelId   String
+  amenityId String
+  amenity   HotelAmenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+  hotel     Hotel        @relation(fields: [hotelId], references: [id], onDelete: Cascade)
 
   @@unique([hotelId, amenityId])
 }
 
 model RoomPricing {
-  id         String @id @default(uuid())
-  roomId     String @unique
-  room       Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  price3hr   Float?
-  price6hr   Float?
-  price12hr  Float?
-  price24hr  Float?
+  id        String @id @default(uuid())
+  roomId    String @unique
+  price3hr  Float?
+  price6hr  Float?
+  price12hr Float?
+  price24hr Float?
+  room      Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+}
+
+model DynamicPricing {
+  id          String  @id @default(uuid())
+  roomId      String
+  type        String  @default("DATE")
+  date        String?
+  dayOfWeek   Int?
+  price3hr    Float?
+  price6hr    Float?
+  price12hr   Float?
+  price24hr   Float?
+  description String? @db.Text
+  room        Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, date])
+  @@unique([roomId, dayOfWeek])
 }
 
 model RoomImage {
   id       String @id @default(uuid())
   roomId   String
+  imageUrl String @db.Text
   room     Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  imageUrl String
 }
 
 model HotelImage {
   id       String @id @default(uuid())
   hotelId  String
+  imageUrl String @db.Text
   hotel    Hotel  @relation(fields: [hotelId], references: [id], onDelete: Cascade)
-  imageUrl String
 }
 
 model Booking {
-  id           String   @id @default(uuid())
-  userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  roomId       String
-  room         Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  startTime    DateTime
-  durationType String   // 3hr, 6hr, 12hr, 24hr
-  totalPrice   Float
-  numAdults    Int      @default(1)
-  numChildren  Int      @default(0)
-  purposeId    String?
-  purpose      StayPurpose? @relation(fields: [purposeId], references: [id], onDelete: SetNull)
-  status       String   @default("PENDING") // PENDING, ACCEPTED, REJECTED, COMPLETED, CANCELLED
-  rejectionReason String?
-  paymentStatus String   @default("UNPAID") // UNPAID, PAID
-  paymentMethod String?
-  transactionId String?
-  createdAt    DateTime @default(now())
+  id              String       @id @default(uuid())
+  userId          String
+  roomId          String
+  startTime       DateTime
+  durationType    String
+  totalPrice      Float
+  numAdults       Int          @default(1)
+  numChildren     Int          @default(0)
+  purposeId       String?
+  status          String       @default("PENDING")
+  rejectionReason String?      @db.Text
+  paymentStatus   String       @default("UNPAID")
+  paymentMethod   String?
+  transactionId   String?
+  createdAt       DateTime     @default(now())
+  purpose         StayPurpose? @relation(fields: [purposeId], references: [id])
+  room            Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Review {
   id        String   @id @default(uuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   hotelId   String
-  hotel     Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
   roomId    String?
-  room      Room?    @relation(fields: [roomId], references: [id], onDelete: SetNull)
-  rating    Int      // 1 to 5
-  comment   String?
+  rating    Int
+  comment   String?  @db.Text
   createdAt DateTime @default(now())
+  room      Room?    @relation(fields: [roomId], references: [id])
+  hotel     Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Favorite {
   id      String @id @default(uuid())
   userId  String
-  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   hotelId String
   hotel   Hotel  @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, hotelId])
 }
@@ -202,12 +214,12 @@ model Favorite {
 model Notification {
   id        String   @id @default(uuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   title     String
-  message   String
-  link      String?
+  message   String   @db.Text
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
+  link      String?  @db.Text
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model LocationCountry {
@@ -217,11 +229,11 @@ model LocationCountry {
 }
 
 model LocationDistrict {
-  id        String           @id @default(uuid())
+  id        String          @id @default(uuid())
   name      String
   countryId String
-  country   LocationCountry  @relation(fields: [countryId], references: [id], onDelete: Cascade)
   cities    LocationCity[]
+  country   LocationCountry @relation(fields: [countryId], references: [id], onDelete: Cascade)
 
   @@unique([name, countryId])
 }
@@ -236,39 +248,38 @@ model LocationCity {
 }
 
 model Blog {
-  id        String   @id @default(uuid())
+  id        String      @id @default(uuid())
   authorId  String
-  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
   vendorId  String?
-  vendor    Vendor?  @relation(fields: [vendorId], references: [id], onDelete: SetNull)
   title     String
-  content   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
+  content   String      @db.LongText
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  vendor    Vendor?     @relation(fields: [vendorId], references: [id])
+  author    User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
   images    BlogImage[]
 }
 
 model BlogImage {
   id       String @id @default(uuid())
   blogId   String
+  imageUrl String @db.Text
   blog     Blog   @relation(fields: [blogId], references: [id], onDelete: Cascade)
-  imageUrl String
 }
 
 model StayPurpose {
-  id       String @id @default(uuid())
-  name     String @unique
-  hotels   HotelPurposeMapping[]
+  id       String                @id @default(uuid())
+  name     String                @unique
   bookings Booking[]
+  hotels   HotelPurposeMapping[]
 }
 
 model HotelPurposeMapping {
   id        String      @id @default(uuid())
   hotelId   String
-  hotel     Hotel       @relation(fields: [hotelId], references: [id], onDelete: Cascade)
   purposeId String
   purpose   StayPurpose @relation(fields: [purposeId], references: [id], onDelete: Cascade)
+  hotel     Hotel       @relation(fields: [hotelId], references: [id], onDelete: Cascade)
 
   @@unique([hotelId, purposeId])
 }

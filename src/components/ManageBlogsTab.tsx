@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 
 import Link from "next/link";
+import ConfirmationModal from "@/components/ConfirmationModal";
 
 export default function VendorBlogsTab({ isAdmin = false }: { isAdmin?: boolean }) {
   const [blogs, setBlogs] = useState<any[]>([]);
@@ -13,6 +14,14 @@ export default function VendorBlogsTab({ isAdmin = false }: { isAdmin?: boolean 
   const [content, setContent] = useState("");
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [confirmConfig, setConfirmConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    confirmText?: string;
+    isDestructive?: boolean;
+    onConfirm: () => void;
+  }>({ isOpen: false, title: "", message: "", onConfirm: () => {} });
   
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -87,19 +96,37 @@ export default function VendorBlogsTab({ isAdmin = false }: { isAdmin?: boolean 
     setUploading(false);
   };
 
-  const handleDelete = async (id: string) => {
-    if(!confirm("Are you sure you want to delete this blog?")) return;
-    try {
-      await fetch(`/api/blogs/${id}`, { method: "DELETE" });
-      fetchBlogs();
-    } catch(err) {
-      console.error(err);
-    }
+  const handleDelete = (id: string) => {
+    setConfirmConfig({
+      isOpen: true,
+      title: "Delete Blog",
+      message: "Are you sure you want to delete this blog?",
+      confirmText: "Delete",
+      isDestructive: true,
+      onConfirm: async () => {
+        try {
+          await fetch(`/api/blogs/${id}`, { method: "DELETE" });
+          fetchBlogs();
+        } catch(err) {
+          console.error(err);
+        }
+      }
+    });
   };
 
   return (
-    <div>
-      <h2>Manage Blogs</h2>
+    <>
+      <ConfirmationModal
+        isOpen={confirmConfig.isOpen}
+        onClose={() => setConfirmConfig({ ...confirmConfig, isOpen: false })}
+        onConfirm={confirmConfig.onConfirm}
+        title={confirmConfig.title}
+        message={confirmConfig.message}
+        confirmText={confirmConfig.confirmText}
+        isDestructive={confirmConfig.isDestructive}
+      />
+      <div>
+        <h2>Manage Blogs</h2>
       <p style={{ color: "var(--secondary-foreground)", marginBottom: "2rem" }}>
         Write engaging articles to attract customers. You can attach up to 5 images per blog. Images will be beautifully displayed at the top of the article.
       </p>
@@ -205,5 +232,6 @@ export default function VendorBlogsTab({ isAdmin = false }: { isAdmin?: boolean 
         )}
       </div>
     </div>
+    </>
   );
 }

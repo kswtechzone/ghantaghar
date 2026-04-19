@@ -35,6 +35,7 @@ export async function POST(req: Request) {
       where: { id: roomId },
       include: { 
         pricing: true,
+        dynamicPricing: true,
         hotel: { include: { vendor: true } }
       }
     });
@@ -43,23 +44,40 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Room or pricing not found" }, { status: 404 });
     }
 
+    // Determine applicable pricing
+    const bookingDate = new Date(startTime);
+    const dateStr = bookingDate.toISOString().split('T')[0];
+    const dayOfWeek = bookingDate.getDay();
+
+    // 1. Check for specific date rule
+    let activePricing = room.dynamicPricing.find(p => p.type === "DATE" && p.date === dateStr);
+    
+    // 2. If no date rule, check for day of week rule
+    if (!activePricing) {
+      activePricing = room.dynamicPricing.find(p => p.type === "DAY" && p.dayOfWeek === dayOfWeek);
+    }
+
+    // 3. Fallback to base pricing
+    const pricing = activePricing || room.pricing;
+
     // Calculate total price based on duration
     let totalPrice = 0;
     const hoursCount = parseInt(durationType);
     
     if (durationType === "3hr") {
-      totalPrice = room.pricing.price3hr ?? 0;
+      totalPrice = pricing.price3hr ?? 0;
     } else if (durationType === "6hr") {
-      totalPrice = room.pricing.price6hr ?? 0;
+      totalPrice = pricing.price6hr ?? 0;
     } else if (durationType === "12hr") {
-      totalPrice = room.pricing.price12hr ?? 0;
+      totalPrice = pricing.price12hr ?? 0;
     } else if (hoursCount >= 24) {
       // Multi-day calculation: (hours / 24) * price24hr
       const dayMultiplier = hoursCount / 24;
-      totalPrice = dayMultiplier * (room.pricing.price24hr ?? 0);
+      totalPrice = dayMultiplier * (pricing.price24hr ?? 0);
     } else {
       return NextResponse.json({ error: "Invalid duration type" }, { status: 400 });
     }
+
 
     // Generate custom booking ID: YYYYMM + 4-digit sequence
     const now = new Date();

@@ -16,8 +16,9 @@ export async function GET() {
       where: { vendorId: vendor.id },
       include: {
         rooms: {
-          include: { pricing: true, images: true }
+          include: { pricing: true, images: true, dynamicPricing: true }
         },
+
         reviews: {
           include: { user: true }
         },

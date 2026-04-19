@@ -14,6 +14,7 @@ import AdminAmenitiesTab from "./AdminAmenitiesTab";
 import AdminPurposesTab from "./AdminPurposesTab";
 import AdminArchivedDataTab from "./AdminArchivedDataTab";
 import DashboardMobileSelector, { TabConfig } from "@/components/DashboardMobileSelector";
+import ConfirmationModal from "@/components/ConfirmationModal";
 
 
 function TabSync({ onTabChange }: { onTabChange: (t: string) => void }) {
@@ -63,6 +64,15 @@ export default function AdminDashboard() {
   const [archivedHotels, setArchivedHotels] = useState<any[]>([]);
   const [isMobile, setIsMobile] = useState(false);
   const [hasMounted, setHasMounted] = useState(false);
+
+  const [confirmConfig, setConfirmConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    confirmText?: string;
+    isDestructive?: boolean;
+    onConfirm: () => void;
+  }>({ isOpen: false, title: "", message: "", onConfirm: () => {} });
 
   useEffect(() => {
     setHasMounted(true);
@@ -175,19 +185,27 @@ export default function AdminDashboard() {
     } catch (err) { console.error(err); }
   }
 
-  const handleRestoreVendor = async (vendorId: string) => {
-    if (!confirm("Are you sure you want to restore this vendor profile? They will be able to manage their listings again.")) return;
-    try {
-      const res = await fetch("/api/admin/vendors", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ vendorId, approvalStatus: "APPROVED" }) // Approving a vendor clears archived/deletionRequest usually, but let's check API
-      });
-      // Wait, I should make sure the API clears isArchived. Let's check API again.
-      if (res.ok) {
-        fetchAllVendors();
+  const handleRestoreVendor = (vendorId: string) => {
+    setConfirmConfig({
+      isOpen: true,
+      title: "Restore Vendor",
+      message: "Are you sure you want to restore this vendor profile? They will be able to manage their listings again.",
+      confirmText: "Restore",
+      isDestructive: false,
+      onConfirm: async () => {
+        try {
+          const res = await fetch("/api/admin/vendors", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ vendorId, approvalStatus: "APPROVED" }) // Approving a vendor clears archived/deletionRequest usually, but let's check API
+          });
+          // Wait, I should make sure the API clears isArchived. Let's check API again.
+          if (res.ok) {
+            fetchAllVendors();
+          }
+        } catch (err) { console.error(err); }
       }
-    } catch (err) { console.error(err); }
+    });
   };
 
   useEffect(() => {
@@ -257,12 +275,20 @@ export default function AdminDashboard() {
     } catch (err) { console.error(err); }
   };
 
-  const handleDeletePurpose = async (id: string) => {
-    if (!confirm("Delete this purpose?")) return;
-    try {
-      await fetch(`/api/admin/stay-purposes?id=${id}`, { method: "DELETE" });
-      fetchPurposes();
-    } catch (err) { console.error(err); }
+  const handleDeletePurpose = (id: string) => {
+    setConfirmConfig({
+      isOpen: true,
+      title: "Delete Purpose",
+      message: "Delete this purpose?",
+      confirmText: "Delete",
+      isDestructive: true,
+      onConfirm: async () => {
+        try {
+          await fetch(`/api/admin/stay-purposes?id=${id}`, { method: "DELETE" });
+          fetchPurposes();
+        } catch (err) { console.error(err); }
+      }
+    });
   };
 
   const handleCreateLocation = async (type: string, payload: any, resetCb: () => void) => {
@@ -284,14 +310,22 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleDeleteLocation = async (type: string, id: string) => {
-    if(!confirm("Delete this location? This might cause issues if vendors are using it.")) return;
-    try {
-      await fetch(`/api/admin/locations?type=${type}&id=${id}`, { method: "DELETE" });
-      fetchLocations();
-    } catch(err) {
-      console.error(err);
-    }
+  const handleDeleteLocation = (type: string, id: string) => {
+    setConfirmConfig({
+      isOpen: true,
+      title: "Delete Location",
+      message: "Delete this location? This might cause issues if vendors are using it.",
+      confirmText: "Delete",
+      isDestructive: true,
+      onConfirm: async () => {
+        try {
+          await fetch(`/api/admin/locations?type=${type}&id=${id}`, { method: "DELETE" });
+          fetchLocations();
+        } catch(err) {
+          console.error(err);
+        }
+      }
+    });
   };
 
   const handleCreateAmenity = async (type: string, name: string, resetCb: () => void) => {
@@ -313,14 +347,22 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleDeleteAmenity = async (type: string, id: string) => {
-    if(!confirm("Delete this amenity?")) return;
-    try {
-      await fetch(`/api/admin/amenities?type=${type}&id=${id}`, { method: "DELETE" });
-      fetchAmenities();
-    } catch(err) {
-      console.error(err);
-    }
+  const handleDeleteAmenity = (type: string, id: string) => {
+    setConfirmConfig({
+      isOpen: true,
+      title: "Delete Amenity",
+      message: "Delete this amenity?",
+      confirmText: "Delete",
+      isDestructive: true,
+      onConfirm: async () => {
+        try {
+          await fetch(`/api/admin/amenities?type=${type}&id=${id}`, { method: "DELETE" });
+          fetchAmenities();
+        } catch(err) {
+          console.error(err);
+        }
+      }
+    });
   };
 
   const currentCountryObj = locations.find(c => c.id === selectedCountry);
@@ -337,7 +379,17 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="container animate-fade-in" style={{ padding: "3rem 1rem" }}>
+    <>
+      <ConfirmationModal
+        isOpen={confirmConfig.isOpen}
+        onClose={() => setConfirmConfig({ ...confirmConfig, isOpen: false })}
+        onConfirm={confirmConfig.onConfirm}
+        title={confirmConfig.title}
+        message={confirmConfig.message}
+        confirmText={confirmConfig.confirmText}
+        isDestructive={confirmConfig.isDestructive}
+      />
+      <div className="container animate-fade-in" style={{ padding: "3rem 1rem" }}>
       <Suspense fallback={null}>
         <TabSync onTabChange={setActiveTab} />
       </Suspense>
@@ -536,5 +588,6 @@ export default function AdminDashboard() {
         </div>
       </div>
     </div>
+    </>
   );
 }

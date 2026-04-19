@@ -8,7 +8,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const { status, rejectionReason } = await req.json(); // "ACCEPTED" or "REJECTED"
     const resolvedParams = await params;
 
-    if (status !== "ACCEPTED" && status !== "REJECTED") {
+    const VALID_STATUSES = ["ACCEPTED", "REJECTED", "CANCELLED"];
+    if (!VALID_STATUSES.includes(status)) {
       return NextResponse.json({ error: "Invalid status update" }, { status: 400 });
     }
     
@@ -44,11 +45,23 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     });
 
     // Notify the user about their booking status
+    const getNotificationTitle = () => {
+      if (status === "ACCEPTED") return "Booking Accepted";
+      if (status === "REJECTED") return "Booking Rejected";
+      if (status === "CANCELLED") return "Booking Cancelled";
+      return `Booking ${status}`;
+    };
+
+    const getNotificationMessage = () => {
+      if (status === "CANCELLED") return `Your booking for ${booking.room.title} has been cancelled successfully.`;
+      return `Your booking request for ${booking.room.title} has been ${status.toLowerCase()}.${status === "REJECTED" ? ` Reason: ${rejectionReason}` : ""}`;
+    };
+
     await prisma.notification.create({
       data: {
         userId: booking.userId,
-        title: `Booking ${status === "ACCEPTED" ? "Accepted" : "Rejected"}`,
-        message: `Your booking request for ${booking.room.title} has been ${status.toLowerCase()}.${status === "REJECTED" ? ` Reason: ${rejectionReason}` : ""}`,
+        title: getNotificationTitle(),
+        message: getNotificationMessage(),
         link: "/dashboard/user?tab=BOOKINGS"
       }
     });

@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import ConfirmationModal from "@/components/ConfirmationModal";
 
 export default function AdminArchivedDataTab({
   allVendors,
@@ -15,8 +16,27 @@ export default function AdminArchivedDataTab({
   fetchArchivedHotels: () => void;
   fetchVendors: () => void;
 }) {
+  const [confirmConfig, setConfirmConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    confirmText?: string;
+    isDestructive?: boolean;
+    onConfirm: () => void;
+  }>({ isOpen: false, title: "", message: "", onConfirm: () => {} });
+
   return (
-    <div className="animate-fade-in">
+    <>
+      <ConfirmationModal
+        isOpen={confirmConfig.isOpen}
+        onClose={() => setConfirmConfig({ ...confirmConfig, isOpen: false })}
+        onConfirm={confirmConfig.onConfirm}
+        title={confirmConfig.title}
+        message={confirmConfig.message}
+        confirmText={confirmConfig.confirmText}
+        isDestructive={confirmConfig.isDestructive}
+      />
+      <div className="animate-fade-in">
       <h2 style={{ marginBottom: "1.5rem" }}>📦 Unified Platform Archive</h2>
       
       {/* Archived Vendors Section */}
@@ -63,12 +83,20 @@ export default function AdminArchivedDataTab({
                 <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
                   <span style={{ padding: "0.25rem 0.75rem", fontSize: "0.75rem", fontWeight: "bold", backgroundColor: "var(--destructive)", color: "white", borderRadius: "var(--radius)" }}>SUSPENDED</span>
                   <button onClick={() => {
-                    if (!confirm("Are you sure you want to restore this hotel?")) return;
-                    fetch(`/api/admin/hotels/${hotel.id}`, {
-                      method: "PATCH",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ status: "APPROVED" })
-                    }).then(() => { fetchArchivedHotels(); fetchVendors(); });
+                    setConfirmConfig({
+                      isOpen: true,
+                      title: "Restore Hotel",
+                      message: "Are you sure you want to restore this hotel?",
+                      confirmText: "Restore",
+                      isDestructive: false,
+                      onConfirm: () => {
+                        fetch(`/api/admin/hotels/${hotel.id}`, {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ status: "APPROVED" })
+                        }).then(() => { fetchArchivedHotels(); fetchVendors(); });
+                      }
+                    });
                   }} className="btn btn-outline" style={{ padding: "0.25rem 0.75rem", fontSize: "0.75rem" }}>Restore Hotel</button>
                 </div>
               </div>
@@ -182,5 +210,6 @@ export default function AdminArchivedDataTab({
         </div>
       )}
     </div>
+    </>
   );
 }

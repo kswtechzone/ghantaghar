@@ -55,8 +55,9 @@ export default async function HotelDetails({
       images: true,
       rooms: {
         where: { isVisible: true },
-        include: { pricing: true, images: true, amenities: { include: { amenity: true }} }
+        include: { pricing: true, dynamicPricing: true, images: true, amenities: { include: { amenity: true }} }
       }
+
     }
   })) as any;
 
@@ -137,6 +138,7 @@ export default async function HotelDetails({
                   <BookingForm 
                     roomId={room.id} 
                     pricing={room.pricing} 
+                    dynamicPricing={room.dynamicPricing}
                     initialDate={initialDate} 
                     initialTime={initialTime}
                     initialDuration={initialDuration}
@@ -144,6 +146,7 @@ export default async function HotelDetails({
                     initialPurposeId={initialPurposeId}
                     availablePurposes={hotel.stayPurposes?.map((sp: any) => sp.purpose) || []}
                   />
+
                 </div>
               </div>
             </div>

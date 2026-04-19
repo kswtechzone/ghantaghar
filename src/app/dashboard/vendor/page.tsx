@@ -9,6 +9,7 @@ import VendorReviewsTab from "./VendorReviewsTab";
 import VendorPropertyTab from "./VendorPropertyTab";
 import VendorProfileTab from "./VendorProfileTab";
 import DashboardMobileSelector, { TabConfig } from "@/components/DashboardMobileSelector";
+import ConfirmationModal from "@/components/ConfirmationModal";
 
 
 function TabSync({ onTabChange }: { onTabChange: (t: string) => void }) {
@@ -39,6 +40,15 @@ export default function VendorDashboard() {
   const [amenities, setAmenities] = useState<any>({ hotelAmenities: [], roomAmenities: [] });
   const [isMobile, setIsMobile] = useState(false);
   const [hasMounted, setHasMounted] = useState(false);
+
+  const [confirmConfig, setConfirmConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    confirmText?: string;
+    isDestructive?: boolean;
+    onConfirm: () => void;
+  }>({ isOpen: false, title: "", message: "", onConfirm: () => {} });
 
   const [selectedHotelAmenities, setSelectedHotelAmenities] = useState<string[]>([]);
   const [selectedRoomAmenities, setSelectedRoomAmenities] = useState<string[]>([]);
@@ -76,6 +86,8 @@ export default function VendorDashboard() {
   const [roomImageFile, setRoomImageFile] = useState<File | null>(null);
   const [isEditingRoomId, setIsEditingRoomId] = useState<string | null>(null);
   const [roomIsVisible, setRoomIsVisible] = useState(true);
+  const [dynamicPricing, setDynamicPricing] = useState<any[]>([]);
+
 
   // Layout tabs
   const [activeTab, setActiveTab] = useState("OVERVIEW"); // OVERVIEW, PROPERTY, BOOKINGS, REVIEWS
@@ -310,17 +322,25 @@ export default function VendorDashboard() {
     }
   };
 
-  const handleDeleteGalleryImage = async (imageId: string) => {
-    if (!confirm("Are you sure you want to delete this image?")) return;
-    const hotelId = activeHotels[0].id;
-    try {
-      const res = await fetch(`/api/vendor/hotels/${hotelId}/gallery`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageId })
-      });
-      if (res.ok) fetchHotels();
-    } catch (e) { console.error(e); }
+  const handleDeleteGalleryImage = (imageId: string) => {
+    setConfirmConfig({
+      isOpen: true,
+      title: "Delete Image",
+      message: "Are you sure you want to delete this image?",
+      confirmText: "Delete",
+      isDestructive: true,
+      onConfirm: async () => {
+        const hotelId = activeHotels[0].id;
+        try {
+          const res = await fetch(`/api/vendor/hotels/${hotelId}/gallery`, {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ imageId })
+          });
+          if (res.ok) fetchHotels();
+        } catch (e) { console.error(e); }
+      }
+    });
   };
 
   const handleIdUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -360,48 +380,63 @@ export default function VendorDashboard() {
     }
   };
 
-  const handleDeleteProfile = async () => {
+  const handleDeleteProfile = () => {
     const isApproved = vendorProfile?.approvalStatus === "APPROVED";
     const msg = isApproved
       ? "Are you sure you want to request profile deletion? Administrators will review your request."
       : "Are you sure you want to archive your profile? This will hide all your listings and you will no longer be able to manage them.";
 
-    if (!confirm(msg)) return;
-
-    try {
-      const res = await fetch("/api/vendor/profile", { method: "DELETE" });
-      const data = await res.json();
-      if (res.ok) {
-        alert(data.message);
-        fetchProfile();
-      } else {
-        alert(data.error || "Action failed");
+    setConfirmConfig({
+      isOpen: true,
+      title: "Delete Profile",
+      message: msg,
+      confirmText: "Request Deletion",
+      isDestructive: true,
+      onConfirm: async () => {
+        try {
+          const res = await fetch("/api/vendor/profile", { method: "DELETE" });
+          const data = await res.json();
+          if (res.ok) {
+            alert(data.message);
+            fetchProfile();
+          } else {
+            alert(data.error || "Action failed");
+          }
+        } catch (err) {
+          console.error(err);
+          alert("An error occurred");
+        }
       }
-    } catch (err) {
-      console.error(err);
-      alert("An error occurred");
-    }
+    });
   };
 
-  const handleCancelDeletionRequest = async () => {
-    if (!confirm("Cancel your deletion request?")) return;
-    try {
-      const res = await fetch("/api/vendor/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cancelDeletionRequest: true })
-      });
-      const data = await res.json();
-      if (res.ok) {
-        alert(data.message);
-        fetchProfile();
-      } else {
-        alert(data.error || "Action failed");
+  const handleCancelDeletionRequest = () => {
+    setConfirmConfig({
+      isOpen: true,
+      title: "Cancel Deletion Request",
+      message: "Cancel your deletion request?",
+      confirmText: "Yes, Cancel",
+      isDestructive: false,
+      onConfirm: async () => {
+        try {
+          const res = await fetch("/api/vendor/profile", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ cancelDeletionRequest: true })
+          });
+          const data = await res.json();
+          if (res.ok) {
+            alert(data.message);
+            fetchProfile();
+          } else {
+            alert(data.error || "Action failed");
+          }
+        } catch (err) {
+          console.error(err);
+          alert("An error occurred");
+        }
       }
-    } catch (err) {
-      console.error(err);
-      alert("An error occurred");
-    }
+    });
   };
 
   const handleCreateHotel = async (e: React.FormEvent) => {
@@ -445,20 +480,28 @@ export default function VendorDashboard() {
     }
   }
 
-  const handleDeleteHotel = async (hotelId: string) => {
-    if (!confirm("Are you sure you want to suspend this property? It will be hidden from public listings.")) return;
-    try {
-      const res = await fetch(`/api/vendor/hotels/${hotelId}`, { method: "DELETE" });
-      if (res.ok) {
-        setHotels([]);
-        fetchHotels();
-      } else {
-        const err = await res.json();
-        alert(err.error || "Failed to suspend");
+  const handleDeleteHotel = (hotelId: string) => {
+    setConfirmConfig({
+      isOpen: true,
+      title: "Suspend Property",
+      message: "Are you sure you want to suspend this property? It will be hidden from public listings.",
+      confirmText: "Suspend",
+      isDestructive: true,
+      onConfirm: async () => {
+        try {
+          const res = await fetch(`/api/vendor/hotels/${hotelId}`, { method: "DELETE" });
+          if (res.ok) {
+            setHotels([]);
+            fetchHotels();
+          } else {
+            const err = await res.json();
+            alert(err.error || "Failed to suspend");
+          }
+        } catch (err) {
+          console.error(err);
+        }
       }
-    } catch (err) {
-      console.error(err);
-    }
+    });
   };
 
   const startEditProperty = () => {
@@ -514,9 +557,11 @@ export default function VendorDashboard() {
     setRoomImageFile(null);
     setSelectedRoomAmenities([]);
     setRoomIsVisible(true);
+    setDynamicPricing([]);
     const fileInput = document.getElementById("roomImageUpload") as HTMLInputElement;
     if (fileInput) fileInput.value = "";
   };
+
 
   const handleAddRoom = async (e: React.FormEvent, hotelId: string) => {
     e.preventDefault();
@@ -536,8 +581,10 @@ export default function VendorDashboard() {
             price24hr: price24,
           },
           amenities: selectedRoomAmenities,
-          isVisible: roomIsVisible
+          isVisible: roomIsVisible,
+          dynamicPricing: dynamicPricing
         })
+
       });
       if (res.ok) {
         const newRoomData = await res.json();
@@ -583,7 +630,13 @@ export default function VendorDashboard() {
     if (room.amenities) {
       setSelectedRoomAmenities(room.amenities.map((a: any) => a.amenityId));
     }
+    if (room.dynamicPricing) {
+      setDynamicPricing(room.dynamicPricing);
+    } else {
+      setDynamicPricing([]);
+    }
   };
+
 
   const handleUpdateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -603,8 +656,10 @@ export default function VendorDashboard() {
             price24hr: price24,
           },
           amenities: selectedRoomAmenities,
-          isVisible: roomIsVisible
+          isVisible: roomIsVisible,
+          dynamicPricing: dynamicPricing
         })
+
       });
       if (res.ok) {
         setIsEditingRoomId(null);
@@ -617,16 +672,24 @@ export default function VendorDashboard() {
     } catch (err) { console.error(err); }
   };
 
-  const handleDeleteRoom = async (roomId: string) => {
-    if (!confirm("Are you sure you want to delete this room?")) return;
-    try {
-      const res = await fetch(`/api/vendor/rooms/${roomId}`, { method: "DELETE" });
-      if (res.ok) fetchHotels();
-      else {
-        const err = await res.json();
-        alert(err.error || "Delete failed");
+  const handleDeleteRoom = (roomId: string) => {
+    setConfirmConfig({
+      isOpen: true,
+      title: "Delete Room",
+      message: "Are you sure you want to delete this room?",
+      confirmText: "Delete",
+      isDestructive: true,
+      onConfirm: async () => {
+        try {
+          const res = await fetch(`/api/vendor/rooms/${roomId}`, { method: "DELETE" });
+          if (res.ok) fetchHotels();
+          else {
+            const err = await res.json();
+            alert(err.error || "Delete failed");
+          }
+        } catch (err) { console.error(err); }
       }
-    } catch (err) { console.error(err); }
+    });
   };
 
   const handleToggleRoomVisibility = async (roomId: string, currentVisibility: boolean) => {
@@ -646,7 +709,17 @@ export default function VendorDashboard() {
   };
 
   return (
-    <div className="container animate-fade-in" style={{ padding: "3rem 1rem" }}>
+    <>
+      <ConfirmationModal
+        isOpen={confirmConfig.isOpen}
+        onClose={() => setConfirmConfig({ ...confirmConfig, isOpen: false })}
+        onConfirm={confirmConfig.onConfirm}
+        title={confirmConfig.title}
+        message={confirmConfig.message}
+        confirmText={confirmConfig.confirmText}
+        isDestructive={confirmConfig.isDestructive}
+      />
+      <div className="container animate-fade-in" style={{ padding: "3rem 1rem" }}>
 
       <Suspense fallback={null}>
         <TabSync onTabChange={setActiveTab} />
@@ -934,8 +1007,11 @@ export default function VendorDashboard() {
                   price24={price24}
                   setPrice24={setPrice24}
                   setRoomImageFile={setRoomImageFile}
+                  dynamicPricing={dynamicPricing}
+                  setDynamicPricing={setDynamicPricing}
                   fetchHotels={fetchHotels}
                 />
+
               )}
 
               {activeTab === "PROFILE" && (
@@ -958,5 +1034,6 @@ export default function VendorDashboard() {
     </div>
       </div>
     </div>
+    </>
   );
 }

@@ -5,13 +5,17 @@ export default function UserBookingsTab({
   bookingFilter,
   setBookingFilter,
   processingPayment,
-  handlePayment
+  handlePayment,
+  handleCancelRequest,
+  processingCancel
 }: {
   bookings: any[];
   bookingFilter: string;
   setBookingFilter: (filter: string) => void;
   processingPayment: string | null;
   handlePayment: (id: string) => void;
+  handleCancelRequest: (id: string) => void;
+  processingCancel: string | null;
 }) {
   return (
     <div className="animate-fade-in">
@@ -50,7 +54,7 @@ export default function UserBookingsTab({
               let category = "FUTURE";
               if (isToday || (now >= start && now <= end)) {
                 category = "CURRENT";
-              } else if (now > end) {
+              } else if (now > end || b.status === "CANCELLED" || b.status === "REJECTED") {
                 category = "PAST";
               }
               
@@ -68,7 +72,15 @@ export default function UserBookingsTab({
             return <p style={{ color: "var(--secondary-foreground)" }}>You have no {bookingFilter !== "ALL" ? bookingFilter.toLowerCase() : ""} bookings yet.</p>;
           }
 
-          return result.map((b: any) => (
+          return result.map((b: any) => {
+            const now = new Date();
+            const start = new Date(b.startTime);
+            const durationMatch = b.durationType.match(/\d+/);
+            const hours = durationMatch ? parseInt(durationMatch[0], 10) : 0;
+            const end = new Date(start.getTime() + hours * 60 * 60 * 1000);
+            const isPast = now > end;
+            
+            return (
             <div key={b.id} className="compact-list-item">
               <div style={{ flex: 1 }}>
                 <h4 style={{ margin: "0 0 0.5rem 0" }}>{b.room?.hotel?.name} - {b.room?.title}</h4>
@@ -86,10 +98,15 @@ export default function UserBookingsTab({
                     borderRadius: "1rem",
                     fontSize: "0.75rem",
                     fontWeight: "bold",
-                    backgroundColor: b.status === "ACCEPTED" ? "var(--success)" : b.status === "REJECTED" ? "var(--destructive)" : "var(--secondary)",
-                    color: b.status === "PENDING" ? "var(--foreground)" : "white"
+                    backgroundColor: 
+                      b.status === "ACCEPTED" ? "var(--success)" : 
+                      b.status === "REJECTED" ? "var(--destructive)" : 
+                      b.status === "CANCELLED" ? "#6b7280" : // Slate-500
+                      b.status === "CANCEL_REQUESTED" ? "#f59e0b" : // Amber-500
+                      "var(--secondary)",
+                    color: (b.status === "PENDING" || b.status === "CANCEL_REQUESTED") ? "var(--foreground)" : "white"
                   }}>
-                    {b.status} {b.paymentStatus === "PAID" && "• PAID"}
+                    {b.status?.replace("_", " ")} {b.paymentStatus === "PAID" && "• PAID"}
                   </span>
                   <span className="btn btn-outline" style={{ pointerEvents: "none" }}>${b.totalPrice}</span>
                 </div>
@@ -106,27 +123,37 @@ export default function UserBookingsTab({
                     disabled={processingPayment === b.id}
                     className="btn btn-primary"
                     style={{
-                      padding: "0.5rem 1.5rem",
-                      fontSize: "0.875rem",
+                      padding: "0.4rem 1.2rem",
+                      fontSize: "0.85rem",
                       display: "flex",
                       alignItems: "center",
                       gap: "0.5rem",
-                      boxShadow: "var(--shadow-sm)"
                     }}
                   >
-                    {processingPayment === b.id ? (
-                      "Processing..."
-                    ) : (
-                      <>
-                        <span style={{ fontSize: "1.1rem" }}>💳</span> Make a Payment
-                      </>
-                    )}
+                    {processingPayment === b.id ? "Processing..." : <><span style={{ fontSize: "1rem" }}>💳</span> Pay Now</>}
+                  </button>
+                )}
+
+                {(!isPast && (b.status === "PENDING" || b.status === "ACCEPTED")) && (
+                   <button
+                    onClick={() => handleCancelRequest(b.id)}
+                    disabled={processingCancel === b.id}
+                    className="btn btn-outline"
+                    style={{
+                      padding: "0.4rem 1.2rem",
+                      fontSize: "0.85rem",
+                      borderColor: "var(--destructive)",
+                      color: "var(--destructive)"
+                    }}
+                  >
+                    {processingCancel === b.id ? "Requesting..." : "Cancel Booking"}
                   </button>
                 )}
               </div>
             </div>
-          ));
-        })()}
+          );
+        });
+      })()}
       </div>
     </div>
   );

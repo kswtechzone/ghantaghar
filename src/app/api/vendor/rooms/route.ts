@@ -5,9 +5,9 @@ import { requireAuth } from "@/lib/auth";
 export async function POST(req: Request) {
   try {
     const session = await requireAuth(["VENDOR"]);
-    const { hotelId, title, category, description, pricing, amenities, isVisible } = await req.json();
+    const { hotelId, title, category, description, pricing, amenities, isVisible, dynamicPricing } = await req.json();
     
-    // Validate vendor owns the hotel
+    // ... rest of validation ...
     const vendor = await prisma.vendor.findUnique({
       where: { userId: session.userId }
     });
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
       data: {
         hotelId,
         title,
-        category, // STANDARD, ECONOMIC, PREMIUM
+        category, 
         description,
         isVisible: isVisible !== undefined ? isVisible : true,
         pricing: {
@@ -43,12 +43,26 @@ export async function POST(req: Request) {
         },
         amenities: {
           create: Array.isArray(amenities) ? amenities.map((id: string) => ({ amenityId: id })) : []
+        },
+        dynamicPricing: {
+          create: Array.isArray(dynamicPricing) ? dynamicPricing.map((dp: any) => ({
+            type: dp.type,
+            date: dp.date || null,
+            dayOfWeek: dp.dayOfWeek !== null && dp.dayOfWeek !== undefined ? Number(dp.dayOfWeek) : null,
+            price3hr: parseFloat(dp.price3hr) || null,
+            price6hr: parseFloat(dp.price6hr) || null,
+            price12hr: parseFloat(dp.price12hr) || null,
+            price24hr: parseFloat(dp.price24hr) || null,
+            description: dp.description || ""
+          })) : []
         }
       },
       include: {
         pricing: true,
+        dynamicPricing: true
       }
     });
+
 
     return NextResponse.json(newRoom, { status: 201 });
   } catch (error: any) {

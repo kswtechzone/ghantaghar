@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react"
+import { validatePassword } from "@/lib/validation";
 
 function RegisterForm() {
   const router = useRouter();
@@ -13,13 +14,53 @@ function RegisterForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [phone, setPhone] = useState("");
   const [role, setRole] = useState(initialRole);
   const [error, setError] = useState("");
+  const [showPasswordRules, setShowPasswordRules] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Real-time password validation
+  const passwordValidation = useMemo(() => validatePassword(password), [password]);
+
+  const passwordsMatch = password === confirmPassword;
+  const canSubmit = passwordValidation.isValid && confirmPassword.length > 0 && passwordsMatch;
+
+  const passwordRules = [
+    { label: "At least 8 characters", met: password.length >= 8 },
+    { label: "One uppercase letter (A-Z)", met: /[A-Z]/.test(password) },
+    { label: "One lowercase letter (a-z)", met: /[a-z]/.test(password) },
+    { label: "One number (0-9)", met: /[0-9]/.test(password) },
+    { label: "One symbol (!@#$%^&* etc)", met: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/.test(password) },
+  ];
+
+  const strengthColor = passwordValidation.strength === "strong"
+    ? "var(--success)"
+    : passwordValidation.strength === "fair"
+    ? "#f59e0b"
+    : "var(--destructive)";
+
+  const strengthLabel = passwordValidation.strength === "strong"
+    ? "Strong"
+    : passwordValidation.strength === "fair"
+    ? "Fair"
+    : "Weak";
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+
+    // Client-side validation before hitting API
+    if (!passwordValidation.isValid) {
+      setError("Password does not meet the required criteria.");
+      return;
+    }
+
+    if (!passwordsMatch) {
+      setError("Passwords do not match.");
+      return;
+    }
 
     try {
       const res = await fetch("/api/auth/register", {
@@ -65,22 +106,165 @@ function RegisterForm() {
           </div>
           <div>
             <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>Full Name</label>
-            <input type="text" className="input" required value={name} onChange={(e) => setName(e.target.value)} />
+            <input type="text" className="input" required value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
           </div>
           <div>
             <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>Email</label>
-            <input type="email" className="input" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input type="email" className="input" required value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} />
           </div>
           <div>
             <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>Phone Number</label>
-            <input type="text" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <input type="text" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
           </div>
           <div>
             <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>Password</label>
-            <input type="password" className="input" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            <div style={{ position: "relative" }}>
+              <input 
+                type={showPassword ? "text" : "password"}
+                className="input" 
+                required 
+                value={password} 
+                onChange={(e) => setPassword(e.target.value)} 
+                onFocus={() => setShowPasswordRules(true)}
+                maxLength={128}
+                autoComplete="new-password"
+                style={{ paddingRight: "2.75rem" }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                style={{
+                  position: "absolute",
+                  right: "0.75rem",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  fontSize: "1.1rem",
+                  color: "var(--secondary-foreground)",
+                  padding: "0.25rem",
+                  display: "flex",
+                  alignItems: "center"
+                }}
+                tabIndex={-1}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? "🙈" : "👁️"}
+              </button>
+            </div>
+
+            {/* Password Strength Indicator */}
+            {password.length > 0 && (
+              <div style={{ marginTop: "0.75rem" }}>
+                {/* Strength bar */}
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
+                  <div style={{ 
+                    flex: 1, 
+                    height: "4px", 
+                    borderRadius: "2px", 
+                    backgroundColor: "var(--border)",
+                    overflow: "hidden"
+                  }}>
+                    <div style={{
+                      width: passwordValidation.strength === "strong" ? "100%" : passwordValidation.strength === "fair" ? "66%" : `${Math.min(passwordRules.filter(r => r.met).length / passwordRules.length * 100, 33)}%`,
+                      height: "100%",
+                      backgroundColor: strengthColor,
+                      borderRadius: "2px",
+                      transition: "width 0.3s ease, background-color 0.3s ease"
+                    }} />
+                  </div>
+                  <span style={{ fontSize: "0.7rem", fontWeight: "bold", color: strengthColor, minWidth: "40px" }}>
+                    {strengthLabel}
+                  </span>
+                </div>
+
+                {/* Requirement checklist */}
+                {showPasswordRules && (
+                  <div style={{ 
+                    display: "flex", 
+                    flexDirection: "column", 
+                    gap: "0.25rem",
+                    padding: "0.75rem",
+                    backgroundColor: "var(--secondary)",
+                    borderRadius: "var(--radius)",
+                    fontSize: "0.8rem"
+                  }}>
+                    {passwordRules.map((rule, i) => (
+                      <div key={i} style={{ 
+                        display: "flex", 
+                        alignItems: "center", 
+                        gap: "0.5rem",
+                        color: rule.met ? "var(--success)" : "var(--secondary-foreground)",
+                        transition: "color 0.2s ease"
+                      }}>
+                        <span style={{ fontSize: "0.9rem" }}>{rule.met ? "✅" : "○"}</span>
+                        <span style={{ textDecoration: rule.met ? "line-through" : "none", opacity: rule.met ? 0.7 : 1 }}>
+                          {rule.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
-          <button type="submit" className="btn btn-primary" style={{ width: "100%", marginTop: "1rem" }}>
+          {/* Confirm Password */}
+          <div>
+            <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>Confirm Password</label>
+            <div style={{ position: "relative" }}>
+              <input 
+                type={showPassword ? "text" : "password"}
+                className="input" 
+                required 
+                value={confirmPassword} 
+                onChange={(e) => setConfirmPassword(e.target.value)} 
+                maxLength={128}
+                autoComplete="new-password"
+                style={{ paddingRight: "2.75rem" }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                style={{
+                  position: "absolute",
+                  right: "0.75rem",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  fontSize: "1.1rem",
+                  color: "var(--secondary-foreground)",
+                  padding: "0.25rem",
+                  display: "flex",
+                  alignItems: "center"
+                }}
+                tabIndex={-1}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? "🙈" : "👁️"}
+              </button>
+            </div>
+            {confirmPassword.length > 0 && !passwordsMatch && (
+              <p style={{ color: "var(--destructive)", fontSize: "0.8rem", marginTop: "0.4rem", margin: "0.4rem 0 0 0" }}>
+                ⚠️ Passwords do not match
+              </p>
+            )}
+            {confirmPassword.length > 0 && passwordsMatch && (
+              <p style={{ color: "var(--success)", fontSize: "0.8rem", marginTop: "0.4rem", margin: "0.4rem 0 0 0" }}>
+                ✅ Passwords match
+              </p>
+            )}
+          </div>
+
+          <button 
+            type="submit" 
+            className="btn btn-primary" 
+            style={{ width: "100%", marginTop: "1rem" }}
+            disabled={!canSubmit}
+          >
             Sign Up
           </button>
         </form>

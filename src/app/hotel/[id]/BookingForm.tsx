@@ -14,6 +14,7 @@ const TIME_OPTIONS = Array.from({ length: 96 }, (_, i) => {
 export default function BookingForm({ 
   roomId, 
   pricing, 
+  dynamicPricing = [],
   initialDate,
   initialTime,
   initialDuration,
@@ -23,6 +24,7 @@ export default function BookingForm({
 }: { 
   roomId: string, 
   pricing: any, 
+  dynamicPricing?: any[],
   initialDate?: string,
   initialTime?: string,
   initialDuration?: string,
@@ -30,26 +32,47 @@ export default function BookingForm({
   initialPurposeId?: string,
   availablePurposes?: any[]
 }) {
+  const [checkInDate, setCheckInDate] = useState(initialDate || new Date().toISOString().split('T')[0]);
+  
+  const getActivePricing = () => {
+    if (!checkInDate) return pricing;
+    const dateStr = checkInDate;
+    const dayOfWeek = new Date(checkInDate).getDay();
+
+    // Specific Date rule first
+    const dateRule = dynamicPricing.find((p: any) => p.type === "DATE" && p.date === dateStr);
+    if (dateRule) return dateRule;
+
+    // Day of Week rule second
+    const dayRule = dynamicPricing.find((p: any) => p.type === "DAY" && p.dayOfWeek === dayOfWeek);
+    if (dayRule) return dayRule;
+
+    return pricing;
+  };
+
+  const currentPricing = getActivePricing();
+  const isDynamic = currentPricing.id !== pricing.id;
+
   const availableDurations = [
-    pricing.price3hr ? "3hr" : null,
-    pricing.price6hr ? "6hr" : null,
-    pricing.price12hr ? "12hr" : null,
-    pricing.price24hr ? "24hr" : null
+    currentPricing.price3hr ? "3hr" : null,
+    currentPricing.price6hr ? "6hr" : null,
+    currentPricing.price12hr ? "12hr" : null,
+    currentPricing.price24hr ? "24hr" : null
   ].filter(Boolean);
 
   const [duration, setDuration] = useState(initialDuration && availableDurations.includes(initialDuration) ? initialDuration : (availableDurations[0] || "3hr"));
   
-  const [checkInDate, setCheckInDate] = useState(initialDate || new Date().toISOString().split('T')[0]);
   const [checkInTime, setCheckInTime] = useState(initialTime || "12:00");
   const [checkOutDate, setCheckOutDate] = useState(initialCheckout || ""); 
 
-  // Auto-set checkout if arriving from long stay but no date
-  if (parseInt(duration) >= 24 && !checkOutDate && checkInDate) {
-    const d = new Date(checkInDate);
-    d.setDate(d.getDate() + 1);
-    setCheckOutDate(d.toISOString().split('T')[0]);
-  }
-  
+  // Sync duration if current pricing changes and previous duration is no longer available
+  useEffect(() => {
+    if (!availableDurations.includes(duration)) {
+      setDuration(availableDurations[0] || "3hr");
+    }
+  }, [checkInDate]);
+
+
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
   const [purposeId, setPurposeId] = useState(initialPurposeId || "");
@@ -67,8 +90,6 @@ export default function BookingForm({
       })
       .catch(() => setIsUserVerified(null));
   }, []);
-
-  if (!pricing) return null;
 
   const handleBook = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,12 +175,18 @@ export default function BookingForm({
 
   return (
     <form onSubmit={handleBook} style={{ display: "flex", flexDirection: "column", gap: "1.5rem", width: "100%" }}>
+      {isDynamic && (
+        <div style={{ backgroundColor: "rgba(var(--primary-rgb), 0.1)", color: "var(--primary)", padding: "0.5rem 1rem", borderRadius: "var(--radius)", fontSize: "0.85rem", fontWeight: "bold", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <span>✨</span> Special rate applied for this date: {currentPricing.description || "Dynamic Pricing"}
+        </div>
+      )}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(100px, 1fr))", gap: "1rem", marginBottom: "0.5rem" }}>
-        {pricing.price3hr > 0 && <Tile val="3hr" label="3 Hours" price={pricing.price3hr} />}
-        {pricing.price6hr > 0 && <Tile val="6hr" label="6 Hours" price={pricing.price6hr} />}
-        {pricing.price12hr > 0 && <Tile val="12hr" label="12 Hours" price={pricing.price12hr} />}
-        {pricing.price24hr > 0 && <Tile val="long" label="Long Stay" price={pricing.price24hr} />}
+        {currentPricing.price3hr > 0 && <Tile val="3hr" label="3 Hours" price={currentPricing.price3hr} />}
+        {currentPricing.price6hr > 0 && <Tile val="6hr" label="6 Hours" price={currentPricing.price6hr} />}
+        {currentPricing.price12hr > 0 && <Tile val="12hr" label="12 Hours" price={currentPricing.price12hr} />}
+        {currentPricing.price24hr > 0 && <Tile val="long" label="Long Stay" price={currentPricing.price24hr} />}
       </div>
+
 
 
       <style>{`

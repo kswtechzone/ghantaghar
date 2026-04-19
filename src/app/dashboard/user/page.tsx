@@ -7,6 +7,7 @@ import UserBookingsTab from "./UserBookingsTab";
 import UserSavedHotelsTab from "./UserSavedHotelsTab";
 import UserProfileTab from "./UserProfileTab";
 import DashboardMobileSelector from "@/components/DashboardMobileSelector";
+import ConfirmationModal from "@/components/ConfirmationModal";
 
 
 function TabSync({ onTabChange }: { onTabChange: (t: string) => void }) {
@@ -34,6 +35,16 @@ export default function UserDashboard() {
   const [docType, setDocType] = useState("PASSPORT");
   const [uploading, setUploading] = useState(false);
   const [processingPayment, setProcessingPayment] = useState<string | null>(null);
+  const [processingCancel, setProcessingCancel] = useState<string | null>(null);
+  
+  const [confirmConfig, setConfirmConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    confirmText?: string;
+    isDestructive?: boolean;
+    onConfirm: () => void;
+  }>({ isOpen: false, title: "", message: "", onConfirm: () => {} });
   const [isMobile, setIsMobile] = useState(false);
   const [hasMounted, setHasMounted] = useState(false);
   const [bookingFilter, setBookingFilter] = useState("ALL"); // ALL, PAST, CURRENT, FUTURE
@@ -129,27 +140,62 @@ export default function UserDashboard() {
     }
   };
 
-  const handlePayment = async (bookingId: string) => {
-    if (!confirm("Are you sure you want to proceed with the payment?")) return;
+  const handlePayment = (bookingId: string) => {
+    setConfirmConfig({
+      isOpen: true,
+      title: "Confirm Payment",
+      message: "Are you sure you want to proceed with the payment?",
+      confirmText: "Pay Now",
+      isDestructive: false,
+      onConfirm: async () => {
+        setProcessingPayment(bookingId);
+        try {
+          const res = await fetch(`/api/bookings/${bookingId}/pay`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ paymentMethod: "USER_DASHBOARD" })
+          });
 
-    setProcessingPayment(bookingId);
-    try {
-      const res = await fetch(`/api/bookings/${bookingId}/pay`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ paymentMethod: "USER_DASHBOARD" })
-      });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Payment failed");
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Payment failed");
+          alert("Payment successful! Your stay is now confirmed.");
+          fetchBookings(); // Refresh list
+        } catch (err: any) {
+          alert(err.message);
+        } finally {
+          setProcessingPayment(null);
+        }
+      }
+    });
+  };
 
-      alert("Payment successful! Your stay is now confirmed.");
-      fetchBookings(); // Refresh list
-    } catch (err: any) {
-      alert(err.message);
-    } finally {
-      setProcessingPayment(null);
-    }
+  const handleCancelRequest = (bookingId: string) => {
+    setConfirmConfig({
+      isOpen: true,
+      title: "Cancel Booking?",
+      message: "Are you sure you want to request a cancellation for this booking? The vendor will need to approve it before it is finalized.",
+      confirmText: "Yes, Cancel",
+      isDestructive: true,
+      onConfirm: async () => {
+        setProcessingCancel(bookingId);
+        try {
+          const res = await fetch(`/api/bookings/${bookingId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" }
+          });
+
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Request failed");
+
+          fetchBookings();
+        } catch (err: any) {
+          alert(err.message);
+        } finally {
+          setProcessingCancel(null);
+        }
+      }
+    });
   };
 
   const badgeCounts = {
@@ -157,8 +203,18 @@ export default function UserDashboard() {
   };
 
   return (
-    <div className="container animate-fade-in" style={{ padding: "3rem 1rem" }}>
+    <>
+      <ConfirmationModal
+        isOpen={confirmConfig.isOpen}
+        onClose={() => setConfirmConfig({ ...confirmConfig, isOpen: false })}
+        onConfirm={confirmConfig.onConfirm}
+        title={confirmConfig.title}
+        message={confirmConfig.message}
+        confirmText={confirmConfig.confirmText}
+        isDestructive={confirmConfig.isDestructive}
+      />
 
+      <div className="container animate-fade-in" style={{ padding: "3rem 1rem" }}>
       <Suspense fallback={null}>
         <TabSync onTabChange={setActiveTab} />
       </Suspense>
@@ -249,6 +305,8 @@ export default function UserDashboard() {
               setBookingFilter={setBookingFilter}
               processingPayment={processingPayment}
               handlePayment={handlePayment}
+              handleCancelRequest={handleCancelRequest}
+              processingCancel={processingCancel}
             />
           )}
 
@@ -269,5 +327,6 @@ export default function UserDashboard() {
         </div>
       </div>
     </div>
+    </>
   );
 }

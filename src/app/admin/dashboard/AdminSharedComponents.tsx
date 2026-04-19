@@ -1,9 +1,19 @@
 import React, { useState } from "react";
+import ConfirmationModal from "@/components/ConfirmationModal";
 
 export function VendorRow({ vendor, onUpdate, setActiveTab }: { vendor: any, onUpdate: () => void, setActiveTab: (tab: string) => void }) {
   const [feedback, setFeedback] = useState("");
   const [loading, setLoading] = useState(false);
   
+  const [confirmConfig, setConfirmConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    confirmText?: string;
+    isDestructive?: boolean;
+    onConfirm: () => void;
+  }>({ isOpen: false, title: "", message: "", onConfirm: () => {} });
+
   const hotel = vendor.hotels && vendor.hotels[0];
 
   const submitStatus = async (status: string) => {
@@ -53,46 +63,72 @@ export function VendorRow({ vendor, onUpdate, setActiveTab }: { vendor: any, onU
     setLoading(false);
   };
 
-  const handleApproveDeletion = async () => {
+  const handleApproveDeletion = () => {
     if (!hotel) return;
-    if (!confirm("Are you sure you want to archive this hotel? It will be hidden from public listings and moved to the Archived Hotels tab.")) return;
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/admin/hotels/${hotel.id}`, { method: "DELETE" });
-      if (res.ok) {
-        onUpdate();
-        setActiveTab("ARCHIVED_HOTELS");
+    setConfirmConfig({
+      isOpen: true,
+      title: "Archive Property",
+      message: "Are you sure you want to archive this hotel? It will be hidden from public listings and moved to the Archived Hotels tab.",
+      confirmText: "Archive",
+      isDestructive: true,
+      onConfirm: async () => {
+        setLoading(true);
+        try {
+          const res = await fetch(`/api/admin/hotels/${hotel.id}`, { method: "DELETE" });
+          if (res.ok) {
+            onUpdate();
+            setActiveTab("ARCHIVED_HOTELS");
+          }
+        } catch(err) { console.error(err); }
+        setLoading(false);
       }
-    } catch(err) { console.error(err); }
-    setLoading(false);
+    });
   };
 
-  const handleVendorDeletion = async (approve: boolean) => {
+  const handleVendorDeletion = (approve: boolean) => {
     const action = approve ? "permanently archive" : "reject the deletion request for";
-    if (!confirm(`Are you sure you want to ${action} this vendor account?`)) return;
-    setLoading(true);
-    try {
-      const res = await fetch("/api/admin/vendors", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ 
-          vendorId: vendor.id, 
-          approveDeletion: approve, 
-          rejectDeletion: !approve,
-          adminFeedback: feedback 
-        })
-      });
-      if (res.ok) {
-        onUpdate();
-        if (approve) setActiveTab("ARCHIVED_HOTELS");
+    setConfirmConfig({
+      isOpen: true,
+      title: approve ? "Approve Deletion" : "Reject Deletion",
+      message: `Are you sure you want to ${action} this vendor account?`,
+      confirmText: approve ? "Archive" : "Reject",
+      isDestructive: true,
+      onConfirm: async () => {
+        setLoading(true);
+        try {
+          const res = await fetch("/api/admin/vendors", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ 
+              vendorId: vendor.id, 
+              approveDeletion: approve, 
+              rejectDeletion: !approve,
+              adminFeedback: feedback 
+            })
+          });
+          if (res.ok) {
+            onUpdate();
+            if (approve) setActiveTab("ARCHIVED_HOTELS");
+          }
+        } catch(err) { console.error(err); }
+        setLoading(false);
       }
-    } catch(err) { console.error(err); }
-    setLoading(false);
+    });
   };
 
   return (
-    <div style={{ padding: "1rem", border: "1px solid var(--border)", borderRadius: "var(--radius)"}}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "1rem" }}>
+    <>
+      <ConfirmationModal
+        isOpen={confirmConfig.isOpen}
+        onClose={() => setConfirmConfig({ ...confirmConfig, isOpen: false })}
+        onConfirm={confirmConfig.onConfirm}
+        title={confirmConfig.title}
+        message={confirmConfig.message}
+        confirmText={confirmConfig.confirmText}
+        isDestructive={confirmConfig.isDestructive}
+      />
+      <div style={{ padding: "1rem", border: "1px solid var(--border)", borderRadius: "var(--radius)"}}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "1rem" }}>
         <div style={{ flex: "1 1 300px" }}>
           <h4 style={{ margin: "0 0 0.25rem 0", fontSize: "1.25rem" }}>{vendor.businessName}</h4>
           <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--secondary-foreground)" }}>
@@ -185,38 +221,65 @@ export function VendorRow({ vendor, onUpdate, setActiveTab }: { vendor: any, onU
             </div>
           )}
         </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
 export function UserVerificationRow({ doc, onUpdate }: { doc: any, onUpdate: () => void }) {
   const [loading, setLoading] = useState(false);
+  const [confirmConfig, setConfirmConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    confirmText?: string;
+    isDestructive?: boolean;
+    onConfirm: () => void;
+  }>({ isOpen: false, title: "", message: "", onConfirm: () => {} });
 
-  const handleAction = async (status: string) => {
-    if (!confirm(`Are you sure you want to ${status.toLowerCase()} this document?`)) return;
-    setLoading(true);
-    try {
-      const res = await fetch("/api/admin/verifications", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ documentId: doc.id, status })
-      });
-      if (res.ok) {
-        onUpdate();
-      } else {
-        const data = await res.json();
-        alert("Failed to update verification: " + data.error);
+  const handleAction = (status: string) => {
+    setConfirmConfig({
+      isOpen: true,
+      title: "Confirm Action",
+      message: `Are you sure you want to ${status.toLowerCase()} this document?`,
+      confirmText: status === "APPROVED" ? "Approve" : "Reject",
+      isDestructive: status === "REJECTED",
+      onConfirm: async () => {
+        setLoading(true);
+        try {
+          const res = await fetch("/api/admin/verifications", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ documentId: doc.id, status })
+          });
+          if (res.ok) {
+            onUpdate();
+          } else {
+            const data = await res.json();
+            alert("Failed to update verification: " + data.error);
+          }
+        } catch (err: any) {
+          console.error(err);
+          alert("Error: " + err.message);
+        }
+        setLoading(false);
       }
-    } catch (err: any) {
-      console.error(err);
-      alert("Error: " + err.message);
-    }
-    setLoading(false);
+    });
   };
 
   return (
-    <div style={{ padding: "1.5rem", border: "1px solid var(--border)", borderRadius: "var(--radius)", display: "flex", justifyContent: "space-between", alignItems: "center", backgroundColor: "var(--card)" }}>
+    <>
+      <ConfirmationModal
+        isOpen={confirmConfig.isOpen}
+        onClose={() => setConfirmConfig({ ...confirmConfig, isOpen: false })}
+        onConfirm={confirmConfig.onConfirm}
+        title={confirmConfig.title}
+        message={confirmConfig.message}
+        confirmText={confirmConfig.confirmText}
+        isDestructive={confirmConfig.isDestructive}
+      />
+      <div style={{ padding: "1.5rem", border: "1px solid var(--border)", borderRadius: "var(--radius)", display: "flex", justifyContent: "space-between", alignItems: "center", backgroundColor: "var(--card)" }}>
       <div>
         <h4 style={{ margin: "0 0 0.5rem 0" }}>{doc.user?.name}</h4>
         <p style={{ margin: "0 0 0.5rem 0", fontSize: "0.875rem", color: "var(--secondary-foreground)" }}>
@@ -248,5 +311,6 @@ export function UserVerificationRow({ doc, onUpdate }: { doc: any, onUpdate: () 
         </button>
       </div>
     </div>
+    </>
   );
 }
