@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
-import fs from "fs";
-import path from "path";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 
 // Add a new gallery image
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -28,9 +27,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: "Unauthorized or hotel not found" }, { status: 403 });
     }
 
-    const uploadDir = path.join(process.cwd(), "public/uploads/hotels/gallery");
-    if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-
     // Save and Create mappings for all uploaded images
     const createdImagesData: any[] = [];
     
@@ -38,14 +34,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (imageFile.size === 0) continue;
       
       const buffer = Buffer.from(await imageFile.arrayBuffer());
-      const ext = imageFile.name.split('.').pop() || 'png';
-      const filename = `${Date.now()}-gallery-${Math.random().toString(36).substring(7)}.${ext}`;
-      fs.writeFileSync(path.join(uploadDir, filename), buffer);
+      const { url } = await uploadToCloudinary(buffer, "gallery");
       
-      const imageUrl = `/uploads/hotels/gallery/${filename}`;
       createdImagesData.push({
         hotelId: hotel.id,
-        imageUrl: imageUrl
+        imageUrl: url
       });
     }
 
@@ -96,15 +89,9 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     const imageObj = hotel.images.find(img => img.id === imageId);
     if (!imageObj) return NextResponse.json({ error: "Image not found" }, { status: 404 });
 
-    // Option: physically remove from disk to save space
-    try {
-       const absolutePath = path.join(process.cwd(), "public", imageObj.imageUrl);
-       if (fs.existsSync(absolutePath)) {
-           fs.unlinkSync(absolutePath);
-       }
-    } catch(e) {
-       console.error("Failed to delete physical file", e);
-    }
+    // Note: In a production app, you might want to call cloudinary.uploader.destroy() here 
+    // using the public_id of the image if you are storing it.
+    // For now, we just delete the database record.
 
     // Delete DB record
     await prisma.hotelImage.delete({ where: { id: imageId } });

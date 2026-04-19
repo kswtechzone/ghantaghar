@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
-import fs from "fs";
-import path from "path";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 
 export async function GET() {
   try {
@@ -58,16 +57,17 @@ export async function PUT(req: Request) {
 
     let imagePath = undefined;
     if (imageFile && imageFile.size > 0) {
-      const buffer = Buffer.from(await imageFile.arrayBuffer());
-      const uploadDir = path.join(process.cwd(), "public/uploads/profiles");
-      if (!fs.existsSync(uploadDir)) {
-        fs.mkdirSync(uploadDir, { recursive: true });
+      try {
+        const buffer = Buffer.from(await imageFile.arrayBuffer());
+        const { url } = await uploadToCloudinary(buffer, "profiles", { filename: imageFile.name });
+        imagePath = url;
+      } catch (uploadError: any) {
+        console.error("Cloudinary Upload Error Details:", uploadError);
+        return NextResponse.json({ 
+          error: "Failed to upload image. Please check your Cloudinary configuration.",
+          details: uploadError.message
+        }, { status: 500 });
       }
-      const ext = imageFile.name.split('.').pop() || 'png';
-      const filename = `${session.userId}-${Date.now()}.${ext}`;
-      const fullPath = path.join(uploadDir, filename);
-      fs.writeFileSync(fullPath, buffer);
-      imagePath = `/uploads/profiles/${filename}`;
     }
 
     // Update User record

@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
-import fs from "fs";
-import path from "path";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 
 export async function POST(req: Request) {
   try {
@@ -31,27 +30,14 @@ export async function POST(req: Request) {
 
     // Determine upload directory
     const buffer = Buffer.from(await file.arrayBuffer());
-    const uploadDir = path.join(process.cwd(), "public/uploads/rooms");
     
-    // Ensure directory exists
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-
-    // Generate unique filename
-    const ext = file.name.split('.').pop() || 'png';
-    const filename = `${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`;
-    const filePath = path.join(uploadDir, filename);
-
-    // Write file to filesystem
-    fs.writeFileSync(filePath, buffer);
+    const { url } = await uploadToCloudinary(buffer, "rooms", { filename: file.name });
 
     // Save record to DB
-    const relativeUrl = `/uploads/rooms/${filename}`;
     const newImage = await prisma.roomImage.create({
       data: {
         roomId,
-        imageUrl: relativeUrl
+        imageUrl: url
       }
     });
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 
 export async function GET() {
   try {
@@ -37,8 +38,7 @@ export async function GET() {
   }
 }
 
-import fs from "fs";
-import path from "path";
+
 
 export async function POST(req: Request) {
   try {
@@ -91,24 +91,16 @@ export async function POST(req: Request) {
     let coverImage = null;
     if (coverFile && coverFile.size > 0) {
       const buffer = Buffer.from(await coverFile.arrayBuffer());
-      const uploadDir = path.join(process.cwd(), "public/uploads/hotels");
-      if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-      const ext = coverFile.name.split('.').pop() || 'png';
-      const filename = `${Date.now()}-img-${Math.random().toString(36).substring(7)}.${ext}`;
-      fs.writeFileSync(path.join(uploadDir, filename), buffer);
-      coverImage = `/uploads/hotels/${filename}`;
+      const { url } = await uploadToCloudinary(buffer, "hotels", { filename: coverFile.name });
+      coverImage = url;
     }
 
     // Handle Registration Document Upload
     let registrationDoc = null;
     if (docFile && docFile.size > 0) {
       const buffer = Buffer.from(await docFile.arrayBuffer());
-      const uploadDir = path.join(process.cwd(), "public/uploads/documents");
-      if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-      const ext = docFile.name.split('.').pop() || 'pdf';
-      const filename = `${Date.now()}-doc-${Math.random().toString(36).substring(7)}.${ext}`;
-      fs.writeFileSync(path.join(uploadDir, filename), buffer);
-      registrationDoc = `/uploads/documents/${filename}`;
+      const { url } = await uploadToCloudinary(buffer, "documents", { filename: docFile.name });
+      registrationDoc = url;
     }
     const newHotel = await prisma.hotel.create({
       data: {

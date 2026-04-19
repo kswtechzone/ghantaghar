@@ -94,6 +94,11 @@ export default function Login() {
                 {showPassword ? "🙈" : "👁️"}
               </button>
             </div>
+            <div style={{ textAlign: "right", marginTop: "0.25rem" }}>
+              <Link href="/forgot-password" style={{ fontSize: "0.85rem", color: "var(--primary)" }}>
+                Forgot Password?
+              </Link>
+            </div>
           </div>
 
           <button type="submit" className="btn btn-primary" style={{ width: "100%", marginTop: "1rem" }}>

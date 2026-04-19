@@ -41,15 +41,6 @@ async function checkSetup() {
     await prisma.$disconnect();
   }
 
-  // 3. Check public directories
-  const uploadsDir = path.join(process.cwd(), 'public/uploads');
-  if (!fs.existsSync(uploadsDir)) {
-    log('Public uploads directory missing, creating it...', 'WARN');
-    fs.mkdirSync(uploadsDir, { recursive: true });
-  } else {
-    log('Public uploads directory detected.');
-  }
-
   log('Diagnostic Check Completed.');
 }
 

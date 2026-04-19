@@ -105,7 +105,10 @@ export default function ProfilePage() {
           router.push("/login?callback=/profile");
           return;
         }
-        throw new Error(errData.error || "Failed to update profile");
+        const errorMessage = errData.details 
+          ? `${errData.error} (${errData.details})` 
+          : (errData.error || "Failed to update profile");
+        throw new Error(errorMessage);
       }
 
       const updatedUser = await res.json();
@@ -349,9 +352,139 @@ export default function ProfilePage() {
         </form>
       </div>
 
+      {/* Change Password Section */}
+      <div className="card" style={{ padding: "2.5rem", marginTop: "2rem" }}>
+        <h2 style={{ marginTop: 0, marginBottom: "1.5rem" }}>Security & Password</h2>
+        <ChangePasswordForm />
+      </div>
+
       <div style={{ marginTop: "2rem", textAlign: "center", color: "var(--secondary-foreground)", fontSize: "0.875rem" }}>
-        Need to change your password or verify your identity? Please contact support.
+        Need more help? Please contact support.
       </div>
     </div>
+  );
+}
+
+function ChangePasswordForm() {
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showOld, setShowOld] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+
+    if (newPassword !== confirmPassword) {
+      setError("New passwords do not match");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ oldPassword, newPassword }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to change password");
+
+      setSuccess("Password updated successfully!");
+      setOldPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const toggleStyle: React.CSSProperties = {
+    position: "absolute",
+    right: "0.75rem",
+    top: "50%",
+    transform: "translateY(-50%)",
+    background: "none",
+    border: "none",
+    cursor: "pointer",
+    fontSize: "1.1rem",
+    color: "var(--secondary-foreground)",
+    padding: "0.25rem",
+    display: "flex",
+    alignItems: "center"
+  };
+
+  return (
+    <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem", maxWidth: "500px" }}>
+      <div>
+        <label className="label">Current Password</label>
+        <div style={{ position: "relative" }}>
+          <input 
+            type={showOld ? "text" : "password"} 
+            className="input" 
+            required 
+            value={oldPassword}
+            onChange={e => setOldPassword(e.target.value)}
+            style={{ paddingRight: "2.75rem" }}
+          />
+          <button type="button" onClick={() => setShowOld(!showOld)} style={toggleStyle} tabIndex={-1}>
+            {showOld ? "🙈" : "👁️"}
+          </button>
+        </div>
+      </div>
+      <div>
+        <label className="label">New Password</label>
+        <div style={{ position: "relative" }}>
+          <input 
+            type={showNew ? "text" : "password"} 
+            className="input" 
+            required 
+            value={newPassword}
+            onChange={e => setNewPassword(e.target.value)}
+            style={{ paddingRight: "2.75rem" }}
+          />
+          <button type="button" onClick={() => setShowNew(!showNew)} style={toggleStyle} tabIndex={-1}>
+            {showNew ? "🙈" : "👁️"}
+          </button>
+        </div>
+      </div>
+      <div>
+        <label className="label">Confirm New Password</label>
+        <div style={{ position: "relative" }}>
+          <input 
+            type={showConfirm ? "text" : "password"} 
+            className="input" 
+            required 
+            value={confirmPassword}
+            onChange={e => setConfirmPassword(e.target.value)}
+            style={{ paddingRight: "2.75rem" }}
+          />
+          <button type="button" onClick={() => setShowConfirm(!showConfirm)} style={toggleStyle} tabIndex={-1}>
+            {showConfirm ? "🙈" : "👁️"}
+          </button>
+        </div>
+      </div>
+
+      {error && <div style={{ color: "var(--destructive)", fontSize: "0.875rem" }}>⚠️ {error}</div>}
+      {success && <div style={{ color: "var(--success)", fontSize: "0.875rem" }}>✅ {success}</div>}
+
+      <button 
+        type="submit" 
+        className="btn btn-outline" 
+        disabled={loading}
+        style={{ alignSelf: "flex-start", marginTop: "0.5rem" }}
+      >
+        {loading ? "Updating..." : "Update Password"}
+      </button>
+    </form>
   );
 }
