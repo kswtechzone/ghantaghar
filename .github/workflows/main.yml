@@ -42,8 +42,8 @@ jobs:
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: titan.mysecurecloudserver.com
-          username: ${{ secrets.FTP_USERNAME }}
+          username: hourlyplace_test
           password: ${{ secrets.FTP_PASSWORD }}
           local-dir: .next/standalone/
-          server-dir: /hourlyplace.kswtechzone.com/
+          server-dir: /
           dangerous-clean-slate: false
