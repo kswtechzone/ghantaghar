@@ -515,7 +515,33 @@ a {
 .input:focus {
   outline: none;
   border-color: var(--ring);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+  box-shadow: 0 0 0 3px rgba(166, 118, 83, 0.2);
+}
+
+.input-group-fluid {
+  display: flex !important;
+  gap: 0.5rem;
+  width: 100%;
+  align-items: center;
+}
+
+.input-group-fluid > *:first-child {
+  flex-shrink: 0;
+}
+
+.input-group-fluid > *:last-child {
+  flex: 1;
+}
+
+@media (max-width: 540px) {
+  .input-group-fluid {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  
+  .input-group-fluid > *:first-child {
+    width: 100% !important;
+  }
 }
 
 .dropdown-item {

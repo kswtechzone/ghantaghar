@@ -231,12 +231,12 @@ export default function ProfilePage() {
             </div>
             <div style={{ flex: 1, minWidth: "250px" }}>
               <label className="label">Phone Number</label>
-              <div style={{ display: "flex", gap: "0.5rem" }}>
+              <div className="input-group-fluid">
                 <select 
                   className="input" 
                   value={formData.phoneCode} 
                   onChange={(e) => setFormData({ ...formData, phoneCode: e.target.value })}
-                  style={{ width: "110px", flexShrink: 0 }}
+                  style={{ width: "110px" }}
                 >
                   <option value="+977">🇳🇵 +977</option>
                   <option value="+91">🇮🇳 +91</option>

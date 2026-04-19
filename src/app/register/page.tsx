@@ -115,12 +115,12 @@ function RegisterForm() {
           </div>
           <div>
             <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>Phone Number</label>
-            <div style={{ display: "flex", gap: "0.5rem" }}>
+            <div className="input-group-fluid">
               <select 
                 className="input" 
                 value={phoneCode} 
                 onChange={(e) => setPhoneCode(e.target.value)}
-                style={{ width: "110px", flexShrink: 0 }}
+                style={{ width: "110px" }}
               >
                 <option value="+977">🇳🇵 +977</option>
                 <option value="+91">🇮🇳 +91</option>
