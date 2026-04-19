@@ -187,6 +187,7 @@ export default function HeroSearch() {
                 value={checkIn}
                 onChange={e => setCheckIn(e.target.value)}
                 required
+                style={{ display: "flex", alignItems: "center", justifyContent: "flex-start" }}
               />
             </div>
 
@@ -202,6 +203,7 @@ export default function HeroSearch() {
                   list="hero-time-list"
                   step="900"
                   required
+                  style={{ display: "flex", alignItems: "center", justifyContent: "flex-start" }}
                 />
                 <datalist id="hero-time-list">
                   {TIME_OPTIONS.map(opt => (
@@ -237,6 +239,7 @@ export default function HeroSearch() {
                   onChange={e => setCheckOut(e.target.value)}
                   required={stayType === "long"}
                   min={checkIn}
+                  style={{ display: "flex", alignItems: "center", justifyContent: "flex-start" }}
                 />
               </div>
             )}

@@ -100,12 +100,53 @@ function RegisterForm() {
         <form onSubmit={handleRegister} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
           <div>
             <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>I want to...</label>
-            <select className="input" value={role} onChange={(e) => setRole(e.target.value)}>
-              <option value="USER">Book Rooms (Customer)</option>
-              <option value="VENDOR">List Hotels (Vendor)</option>
-            </select>
-          </div>
-          <div>
+            <div style={{ display: "flex", gap: "1rem" }}>
+              <button
+                type="button"
+                onClick={() => setRole("USER")}
+                style={{
+                  flex: 1,
+                  padding: "1rem",
+                  borderRadius: "var(--radius)",
+                  border: role === "USER" ? "2px solid var(--primary)" : "1px solid var(--border)",
+                  background: role === "USER" ? "rgba(166, 118, 83, 0.05)" : "var(--background)",
+                  color: "var(--foreground)",
+                  cursor: "pointer",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: "0.5rem",
+                  transition: "all 0.2s ease",
+                  boxShadow: role === "USER" ? "0 4px 12px rgba(166, 118, 83, 0.15)" : "none"
+                }}
+              >
+                <span style={{ fontSize: "1.5rem" }}>🏨</span>
+                <span style={{ fontWeight: role === "USER" ? "600" : "500" }}>Book Rooms</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRole("VENDOR")}
+                style={{
+                  flex: 1,
+                  padding: "1rem",
+                  borderRadius: "var(--radius)",
+                  border: role === "VENDOR" ? "2px solid var(--primary)" : "1px solid var(--border)",
+                  background: role === "VENDOR" ? "rgba(166, 118, 83, 0.05)" : "var(--background)",
+                  color: "var(--foreground)",
+                  cursor: "pointer",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: "0.5rem",
+                  transition: "all 0.2s ease",
+                  boxShadow: role === "VENDOR" ? "0 4px 12px rgba(166, 118, 83, 0.15)" : "none"
+                }}
+              >
+                <span style={{ fontSize: "1.5rem" }}>🏢</span>
+                <span style={{ fontWeight: role === "VENDOR" ? "600" : "500" }}>List Hotels</span>
+              </button>
+            </div>
+          </div>          <div>
             <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>Full Name</label>
             <input type="text" className="input" required value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
           </div>
