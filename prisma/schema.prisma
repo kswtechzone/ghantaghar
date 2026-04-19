@@ -11,7 +11,7 @@ model User {
   id              String         @id @default(uuid())
   name            String
   email           String         @unique
-  phone           String?
+  phone           String
   passwordHash    String
   role            String         @default("USER")
   isVerified      Boolean        @default(false)

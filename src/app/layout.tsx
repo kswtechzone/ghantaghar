@@ -75,7 +75,9 @@ export default async function RootLayout({
               
               {user ? (
                 <>
-                  <Link href="/dashboard/user?tab=BOOKINGS" className="nav-search-full btn" style={{ padding: "0.5rem 1rem", backgroundColor: "rgba(255,255,255,0.2)", color: "white" }}>My Bookings</Link>
+                  {user.role === "USER" && (
+                    <Link href="/dashboard/user?tab=BOOKINGS" className="nav-search-full btn" style={{ padding: "0.5rem 1rem", backgroundColor: "rgba(255,255,255,0.2)", color: "white" }}>My Bookings</Link>
+                  )}
                   <div className="nav-notification-desktop"><NotificationBell /></div>
                   <span className="nav-flag"><CountryFlag countryCode={user?.lastCountryCode ?? undefined} /></span>
                   <UserMenu user={user} />

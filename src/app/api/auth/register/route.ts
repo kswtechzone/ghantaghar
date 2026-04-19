@@ -16,8 +16,8 @@ export async function POST(req: Request) {
     const role = body.role;
 
     // Required fields
-    if (!name || !email || !password) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    if (!name || !email || !password || !phone) {
+      return NextResponse.json({ error: "Missing required fields (Name, Email, Password, and Phone are all mandatory)" }, { status: 400 });
     }
 
     // Email format check

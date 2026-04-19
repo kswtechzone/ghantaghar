@@ -33,9 +33,9 @@ export default function NotificationBell() {
   };
 
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/notifications");
+      const res = await fetch("/api/notifications", { signal });
       if (res.ok) {
         const data = await res.json();
         const newUnread = data.filter((n: Notification) => !n.isRead);
@@ -62,8 +62,8 @@ export default function NotificationBell() {
         setNotifications(data);
         setPrevUnreadCount(newCount);
       }
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      if (err.name !== 'AbortError') console.error(err);
     }
   };
 
@@ -72,10 +72,14 @@ export default function NotificationBell() {
       setPermission(Notification.permission);
     }
 
-    fetchNotifications();
+    const controller = new AbortController();
+    fetchNotifications(controller.signal);
     
-    const interval = setInterval(fetchNotifications, 3000);
-    return () => clearInterval(interval);
+    const interval = setInterval(() => fetchNotifications(controller.signal), 3000);
+    return () => {
+      clearInterval(interval);
+      controller.abort();
+    };
   }, [prevUnreadCount]); // Dependency on count to ensure we have context for increases
 
 

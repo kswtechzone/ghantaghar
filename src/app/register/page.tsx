@@ -25,7 +25,7 @@ function RegisterForm() {
   const passwordValidation = useMemo(() => validatePassword(password), [password]);
 
   const passwordsMatch = password === confirmPassword;
-  const canSubmit = passwordValidation.isValid && confirmPassword.length > 0 && passwordsMatch;
+  const canSubmit = passwordValidation.isValid && confirmPassword.length > 0 && passwordsMatch && phone.trim().length > 0;
 
   const passwordRules = [
     { label: "At least 8 characters", met: password.length >= 8 },
@@ -114,7 +114,7 @@ function RegisterForm() {
           </div>
           <div>
             <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>Phone Number</label>
-            <input type="text" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
+            <input type="text" className="input" required value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
           </div>
           <div>
             <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>Password</label>
