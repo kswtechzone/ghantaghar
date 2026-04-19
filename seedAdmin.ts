@@ -9,13 +9,15 @@ async function main() {
   const admin = await prisma.user.upsert({
     where: { email: "admin@hourlyplace.com" },
     update: {
-      role: "ADMIN"
+      role: "ADMIN",
+      phone: "0000000000" // Ensure existing admin has a phone number
     },
     create: {
       name: "Super Admin",
       email: "admin@hourlyplace.com",
       passwordHash: passwordHash,
-      role: "ADMIN"
+      role: "ADMIN",
+      phone: "0000000000"
     }
   });
 
