@@ -7,6 +7,7 @@ import NotificationBell from "@/components/NotificationBell";
 import Footer from "@/components/Footer";
 import CountryFlag from "@/components/CountryFlag";
 import NavigationProgressBar from "@/components/NavigationProgressBar";
+import ThemeToggle from "@/components/ThemeToggle";
 import { Suspense } from "react";
 
 export default async function RootLayout({
@@ -22,6 +23,23 @@ export default async function RootLayout({
 
   return (
     <html lang="en">
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                try {
+                  var theme = localStorage.getItem('theme');
+                  var supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+                  if (!theme && supportDarkMode) theme = 'dark';
+                  if (!theme) theme = 'light';
+                  document.documentElement.setAttribute('data-theme', theme);
+                } catch (e) {}
+              })();
+            `,
+          }}
+        />
+      </head>
       <body>
         <Suspense fallback={null}>
           <NavigationProgressBar />
@@ -48,6 +66,8 @@ export default async function RootLayout({
               Hourlyplace
             </Link>
             <nav style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+              <ThemeToggle />
+              
               {/* Full text button — desktop only */}
               <Link href="/search" className="nav-search-full btn" style={{ padding: "0.5rem 1rem", backgroundColor: "rgba(255,255,255,0.2)", color: "white" }}>Find Rooms</Link>
               {/* Icon button — mobile only */}
