@@ -14,8 +14,10 @@ function TabSync({ onTabChange }: { onTabChange: (t: string) => void }) {
   const searchParams = useSearchParams();
   useEffect(() => {
     const tab = searchParams.get("tab");
-    if (tab) onTabChange(tab.toUpperCase());
-  }, [searchParams, onTabChange]);
+    if (tab && tab.toUpperCase() !== "BOOKINGS") { // Only sync if not default to avoid loop
+       onTabChange(tab.toUpperCase());
+    }
+  }, [searchParams]); // Simplified dependencies
   return null;
 }
 
@@ -63,10 +65,10 @@ export default function UserDashboard() {
 
     fetchAll();
 
-    // Background polling for badge counts (bookings)
+    // Background polling for badge counts (bookings) - silent
     const interval = setInterval(() => {
       fetchBookings(controller.signal);
-    }, 5000);
+    }, 10000); // Increased to 10s for better performance
 
     const handleResize = () => setIsMobile(window.innerWidth < 1024);
     handleResize();

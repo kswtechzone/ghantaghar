@@ -6,6 +6,7 @@ export default function VendorBookingsTab({
   searchBookingId,
   setSearchBookingId,
   loadingBookings,
+  fetchBookings,
   bookings,
   activeRejectBookingId,
   setActiveRejectBookingId,
@@ -20,6 +21,7 @@ export default function VendorBookingsTab({
   searchBookingId: string;
   setSearchBookingId: (id: string) => void;
   loadingBookings: boolean;
+  fetchBookings: () => void;
   bookings: any[];
   activeRejectBookingId: string | null;
   setActiveRejectBookingId: (id: string | null) => void;
@@ -34,15 +36,18 @@ export default function VendorBookingsTab({
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem", flexWrap: "wrap", gap: "1rem" }}>
         <h2 style={{ margin: 0 }}>Incoming Bookings</h2>
         <div style={{ display: "flex", gap: "1rem", alignItems: "center", flexWrap: "wrap" }}>
+          <button onClick={() => fetchBookings()} className="btn btn-outline" style={{ padding: "0.4rem 0.8rem", fontSize: "0.85rem", display: "flex", alignItems: "center", gap: "0.4rem" }}>
+            🔄 Refresh
+          </button>
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-            {["ALL", "CURRENT", "FUTURE", "PAST"].map((filterOpt) => (
+            {["ALL", "NEW", "CURRENT", "FUTURE", "PAST"].map((filterOpt) => (
               <button
                 key={filterOpt}
                 onClick={() => setBookingFilter(filterOpt)}
                 className={`btn ${bookingFilter === filterOpt ? "btn-primary" : "btn-outline"}`}
                 style={{ padding: "0.4rem 0.8rem", fontSize: "0.85rem" }}
               >
-                {filterOpt === "ALL" ? "All" : filterOpt === "CURRENT" ? "Current" : filterOpt === "FUTURE" ? "Future" : "Past"}
+                {filterOpt === "ALL" ? "All" : filterOpt === "NEW" ? "New" : filterOpt === "CURRENT" ? "Current" : filterOpt === "FUTURE" ? "Future" : "Past"}
               </button>
             ))}
           </div>
@@ -63,6 +68,10 @@ export default function VendorBookingsTab({
 
             if (bookingFilter !== "ALL") {
               result = result.filter((b: any) => {
+                if (bookingFilter === "NEW") {
+                  return b.status === "PENDING";
+                }
+
                 const now = new Date();
                 const start = new Date(b.startTime);
                 const durationMatch = b.durationType.match(/\d+/);

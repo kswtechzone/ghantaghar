@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
- 
+
 const TIME_OPTIONS = Array.from({ length: 96 }, (_, i) => {
   const h = Math.floor(i / 4).toString().padStart(2, '0');
   const m = ((i % 4) * 15).toString().padStart(2, '0');
@@ -60,10 +60,10 @@ export default function HeroSearch() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     let finalDuration = duration;
     let finalTime = checkInTime;
-    
+
     if (stayType === "long" && checkIn && checkOut) {
       finalTime = "12:00"; // Default to 12 PM for long stays
       const start = new Date(checkIn);
@@ -103,7 +103,7 @@ export default function HeroSearch() {
     }}>
       {/* Tabs */}
       <div style={{ display: "flex", justifyContent: "center", marginBottom: "-1px" }}>
-        <button 
+        <button
           type="button"
           onClick={() => setStayType("short")}
           className="hero-form-tab"
@@ -118,7 +118,7 @@ export default function HeroSearch() {
         >
           ⏱️ Short Stay
         </button>
-        <button 
+        <button
           type="button"
           onClick={() => {
             setStayType("long");
@@ -139,7 +139,7 @@ export default function HeroSearch() {
       </div>
 
       {/* Form Body */}
-      <div className="card hero-form-card-body" style={{ 
+      <div className="card hero-form-card-body" style={{
         borderTopLeftRadius: stayType === "short" ? 0 : "var(--radius)",
         borderTopRightRadius: stayType === "long" ? 0 : "var(--radius)",
         padding: "2rem",
@@ -148,14 +148,14 @@ export default function HeroSearch() {
 
 
         <form onSubmit={handleSearch} style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-          
+
           {/* Location Input */}
-          <div style={{ position: "relative" }}>
-            <span style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", fontSize: "1.2rem", zIndex: 2 }}>🔍</span>
-            <input 
-              type="text" 
-              className="input hero-form-input" 
-              placeholder="e.g. Biratnagar, puspalal Chowk" 
+          <div style={{ position: "relative", display: "flex", flexDirection: "column" }}>
+            <label className="hero-form-label">🔍 Location</label>
+            <input
+              type="text"
+              className="input hero-form-input hero-form-input-stacked"
+              placeholder="Vermillion, South Dakota, USA"
               value={location}
               onChange={e => setLocation(e.target.value)}
             />
@@ -163,96 +163,81 @@ export default function HeroSearch() {
 
           {/* Purpose Selection */}
           <div style={{ position: "relative", display: "flex", flexDirection: "column" }}>
-            <label className="hero-form-label">Purpose of Stay</label>
-            <div style={{ position: "relative" }}>
-              <span style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", fontSize: "1.2rem", zIndex: 2 }}>🎯</span>
-              <select 
-                className="input hero-form-input hero-form-input-stacked" 
-                value={purposeId}
-                onChange={e => setPurposeId(e.target.value)}
-                required
-              >
-                <option value="">Select Purpose (e.g. Couple Stay)</option>
-                {allPurposes.map((p: any) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </select>
-            </div>
+            <label className="hero-form-label">🎯 Purpose of Stay</label>
+            <select
+              className="input hero-form-input hero-form-input-stacked"
+              value={purposeId}
+              onChange={e => setPurposeId(e.target.value)}
+              required
+            >
+              <option value="">Select Purpose (e.g. Couple Stay)</option>
+              {allPurposes.map((p: any) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
           </div>
 
           <div className="hero-form-grid-row">
             {/* Check-In */}
             <div style={{ position: "relative", display: "flex", flexDirection: "column" }}>
-              <label className="hero-form-label">Check in</label>
-              <div style={{ position: "relative" }}>
-                <span style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", fontSize: "1.2rem", zIndex: 2 }}>📅</span>
-                <input 
-                  type="date" 
-                  className="input hero-form-input hero-form-input-stacked" 
-                  value={checkIn}
-                  onChange={e => setCheckIn(e.target.value)}
-                  required
-                />
-              </div>
+              <label className="hero-form-label">📅 Check in</label>
+              <input
+                type="date"
+                className="input hero-form-input hero-form-input-stacked"
+                value={checkIn}
+                onChange={e => setCheckIn(e.target.value)}
+                required
+              />
             </div>
 
             {/* Check-In Time Selection (Only for Short Stay) */}
             {stayType === "short" && (
               <div style={{ position: "relative", display: "flex", flexDirection: "column" }}>
-                <label className="hero-form-label">Start Time</label>
-                <div style={{ position: "relative" }}>
-                  <span style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", fontSize: "1.2rem", zIndex: 2 }}>🕒</span>
-                  <input 
-                    type="time" 
-                    className="input hero-form-input hero-form-input-stacked" 
-                    value={checkInTime}
-                    onChange={e => setCheckInTime(e.target.value)}
-                    list="hero-time-list"
-                    step="900"
-                    required
-                  />
-                  <datalist id="hero-time-list">
-                    {TIME_OPTIONS.map(opt => (
-                      <option key={opt.value} value={opt.value} />
-                    ))}
-                  </datalist>
-                </div>
+                <label className="hero-form-label">🕒 Start Time</label>
+                <input
+                  type="time"
+                  className="input hero-form-input hero-form-input-stacked"
+                  value={checkInTime}
+                  onChange={e => setCheckInTime(e.target.value)}
+                  list="hero-time-list"
+                  step="900"
+                  required
+                />
+                <datalist id="hero-time-list">
+                  {TIME_OPTIONS.map(opt => (
+                    <option key={opt.value} value={opt.value} />
+                  ))}
+                </datalist>
               </div>
             )}
 
             {/* Duration or Check-out */}
             {stayType === "short" ? (
               <div style={{ position: "relative", display: "flex", flexDirection: "column" }}>
-                <label className="hero-form-label">Duration</label>
-                <div style={{ position: "relative" }}>
-                  <span style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", fontSize: "1.2rem", zIndex: 2 }}>⏱️</span>
-                  <select 
-                    className="input hero-form-input hero-form-input-stacked" 
-                    style={{ appearance: "none" }}
-                    value={duration}
-                    onChange={e => setDuration(e.target.value)}
-                  >
-                    <option value="3hr">3 Hours</option>
-                    <option value="6hr">6 Hours</option>
-                    <option value="12hr">12 Hours</option>
-                  </select>
-                  <span style={{ position: "absolute", right: "1rem", top: "50%", transform: "translateY(-50%)", pointerEvents: "none", zIndex: 2 }}>▼</span>
-                </div>
+                <label className="hero-form-label">⏱️ Duration</label>
+                <select
+                  className="input hero-form-input hero-form-input-stacked"
+                  style={{ appearance: "none" }}
+                  value={duration}
+                  onChange={e => setDuration(e.target.value)}
+                >
+                  <option value="3hr">3 Hours</option>
+                  <option value="6hr">6 Hours</option>
+                  <option value="12hr">12 Hours</option>
+                </select>
+                <span style={{ position: "absolute", right: "1rem", top: "50%", transform: "translateY(-50%)", pointerEvents: "none", zIndex: 2 }}>▼</span>
               </div>
             ) : (
               <div style={{ position: "relative", display: "flex", flexDirection: "column" }}>
-                <label className="hero-form-label">Check out</label>
-                <div style={{ position: "relative" }}>
-                  <span style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", fontSize: "1.2rem", zIndex: 2 }}>📅</span>
-                  <input 
-                    type="date" 
-                    className="input hero-form-input hero-form-input-stacked" 
-                    value={checkOut}
-                    onChange={e => setCheckOut(e.target.value)}
-                    required={stayType === "long"}
-                    min={checkIn}
-                  />
-                </div>
+                <label className="hero-form-label">📅 Check out</label>
+                <input
+                  type="date"
+                  className="input hero-form-input hero-form-input-stacked"
+                  value={checkOut}
+                  onChange={e => setCheckOut(e.target.value)}
+                  required={stayType === "long"}
+                  min={checkIn}
+                />
               </div>
             )}
 

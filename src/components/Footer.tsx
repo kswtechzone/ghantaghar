@@ -21,7 +21,7 @@ export default function Footer({ userRole }: { userRole?: string }) {
             The premium platform for booking short-term stays, hourly rooms, and premium accommodations with ease.
           </p>
         </div>
-        
+
         <div style={{ display: "flex", gap: "2rem", flexWrap: "wrap", justifyContent: "center" }}>
           <Link href="/search" style={{ color: "var(--foreground)", textDecoration: "none", fontWeight: 500 }}>
             Find Rooms
@@ -40,6 +40,10 @@ export default function Footer({ userRole }: { userRole?: string }) {
         </div>
 
         <div style={{ width: "100%", height: "1px", backgroundColor: "var(--border)", margin: "1rem 0" }} />
+
+        <p style={{ color: "var(--secondary-foreground)", fontSize: "0.875rem", margin: "1rem 0" }}>
+          Managed and operated by <a href="https://kswtechzone.com" target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>KSW TechZone</a> | N.University St, Vermillion, SD, USA | <a href="mailto:kswtechzone@gmail.com" style={{ color: "inherit", textDecoration: "underline" }}>kswtechzone@gmail.com</a>
+        </p>
 
         <p style={{ color: "var(--secondary-foreground)", fontSize: "0.875rem", margin: 0 }}>
           &copy; {new Date().getFullYear()} Hourlyplace. All rights reserved.

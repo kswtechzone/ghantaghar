@@ -187,7 +187,7 @@ export default function VendorDashboard() {
       });
   };
 
-  const fetchBlogs = (signal?: AbortSignal) => {
+  const fetchBlogs = (signal?: AbortSignal, silent: boolean = false) => {
     fetch("/api/blogs", { signal })
       .then(res => res.json())
       .then(data => {
@@ -211,11 +211,10 @@ export default function VendorDashboard() {
     fetchVendorBookings(controller.signal);
     fetchBlogs(controller.signal);
 
-    // Background polling for badge counts (bookings, blogs)
+    // Background polling for badge counts (blogs only now, as requested)
     const interval = setInterval(() => {
-      fetchVendorBookings(controller.signal);
-      fetchBlogs(controller.signal);
-    }, 5000);
+      fetchBlogs(controller.signal, true);
+    }, 10000);
 
     const handleResize = () => setIsMobile(window.innerWidth < 1024);
     handleResize();
@@ -227,8 +226,8 @@ export default function VendorDashboard() {
     };
   }, []);
 
-  const fetchVendorBookings = (signal?: AbortSignal) => {
-    setLoadingBookings(true);
+  const fetchVendorBookings = (signal?: AbortSignal, silent: boolean = false) => {
+    if (!silent) setLoadingBookings(true);
     fetch("/api/vendor/bookings", { signal })
       .then(res => {
         if (!res.ok) throw new Error("Connection lost: Unable to fetch bookings.");
@@ -236,12 +235,12 @@ export default function VendorDashboard() {
       })
       .then(data => {
         if (Array.isArray(data)) setBookings(data);
-        setLoadingBookings(false);
+        if (!silent) setLoadingBookings(false);
       })
       .catch(err => {
         if (err.name === 'AbortError') return;
         console.error(err);
-        setLoadingBookings(false);
+        if (!silent) setLoadingBookings(false);
       });
   };
 
@@ -269,7 +268,7 @@ export default function VendorDashboard() {
     if (activeTab === "OVERVIEW") {
       fetchAnalytics();
     } else if (activeTab === "BOOKINGS") {
-      fetchVendorBookings();
+      if (bookings.length === 0) fetchVendorBookings();
     } else if (activeTab === "REVIEWS") {
       // Collect reviews from hotels state to display it
       const allReviews: any[] = [];
@@ -281,7 +280,7 @@ export default function VendorDashboard() {
       fetchProfile();
       fetchDocuments();
     }
-  }, [activeTab, hotels]);
+  }, [activeTab]); // Removed hotels from dependencies to avoid redundant fetches
 
   const handleUpdateBookingStatus = async (bookingId: string, status: string, providedReason?: string) => {
     let finalReason = providedReason || "";
@@ -944,6 +943,7 @@ export default function VendorDashboard() {
                   searchBookingId={searchBookingId}
                   setSearchBookingId={setSearchBookingId}
                   loadingBookings={loadingBookings}
+                  fetchBookings={fetchVendorBookings}
                   bookings={bookings}
                   activeRejectBookingId={activeRejectBookingId}
                   setActiveRejectBookingId={setActiveRejectBookingId}

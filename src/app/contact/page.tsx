@@ -8,7 +8,7 @@ export default function ContactPage() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setStatus("loading");
-    
+
     // Simulate API call
     setTimeout(() => {
       setStatus("success");
@@ -24,27 +24,30 @@ export default function ContactPage() {
         </p>
       </div>
 
-      <div style={{ 
-        display: "grid", 
-        gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", 
+      <div style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
         gap: "2rem",
-        alignItems: "start" 
+        alignItems: "start"
       }}>
         {/* Contact Info */}
         <div className="card" style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
           <div>
             <h3 style={{ marginBottom: "1rem", color: "var(--primary)" }}>Contact Information</h3>
+            <p style={{ margin: "0 0 1.5rem 0", fontSize: "0.9rem", color: "var(--secondary-foreground)", fontStyle: "italic" }}>
+              Managed and operated by <a href="https://kswtechzone.com" target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>KSW TechZone</a>
+            </p>
             <p style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1rem" }}>
               <span style={{ fontSize: "1.5rem" }}>📍</span>
-              <span>123 Hourly Street, Biratnagar, Nepal</span>
+              <span>N. University St, Vermillion, South Dakota, USA</span>
             </p>
             <p style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1rem" }}>
               <span style={{ fontSize: "1.5rem" }}>📞</span>
-              <span>+977-9800000000</span>
+              <span>+1-7378995283</span>
             </p>
             <p style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1rem" }}>
               <span style={{ fontSize: "1.5rem" }}>✉️</span>
-              <span>support@hourlyplace.com</span>
+              <a href="mailto:kswtechzone@gmail.com" style={{ color: "inherit", textDecoration: "underline" }}>kswtechzone@gmail.com</a>
             </p>
           </div>
 
@@ -63,9 +66,9 @@ export default function ContactPage() {
               <div style={{ fontSize: "4rem", marginBottom: "1rem" }}>✅</div>
               <h3>Message Sent!</h3>
               <p style={{ color: "var(--secondary-foreground)" }}>We've received your message and will get back to you shortly.</p>
-              <button 
-                onClick={() => setStatus("idle")} 
-                className="btn btn-primary" 
+              <button
+                onClick={() => setStatus("idle")}
+                className="btn btn-primary"
                 style={{ marginTop: "1rem" }}
               >
                 Send Another
@@ -75,52 +78,52 @@ export default function ContactPage() {
             <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
               <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                 <label className="label" htmlFor="name">Full Name</label>
-                <input 
-                  type="text" 
-                  id="name" 
-                  name="name" 
-                  className="input" 
-                  placeholder="John Doe" 
-                  required 
+                <input
+                  type="text"
+                  id="name"
+                  name="name"
+                  className="input"
+                  placeholder="John Doe"
+                  required
                 />
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                 <label className="label" htmlFor="email">Email Address</label>
-                <input 
-                  type="email" 
-                  id="email" 
-                  name="email" 
-                  className="input" 
-                  placeholder="john@example.com" 
-                  required 
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  className="input"
+                  placeholder="john@example.com"
+                  required
                 />
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                 <label className="label" htmlFor="subject">Subject</label>
-                <input 
-                  type="text" 
-                  id="subject" 
-                  name="subject" 
-                  className="input" 
-                  placeholder="How can we help?" 
-                  required 
+                <input
+                  type="text"
+                  id="subject"
+                  name="subject"
+                  className="input"
+                  placeholder="How can we help?"
+                  required
                 />
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                 <label className="label" htmlFor="message">Message</label>
-                <textarea 
-                  id="message" 
-                  name="message" 
-                  className="input" 
-                  rows={5} 
-                  placeholder="Your message here..." 
-                  required 
+                <textarea
+                  id="message"
+                  name="message"
+                  className="input"
+                  rows={5}
+                  placeholder="Your message here..."
+                  required
                   style={{ resize: "vertical" }}
                 />
               </div>
-              <button 
-                type="submit" 
-                className="btn btn-primary" 
+              <button
+                type="submit"
+                className="btn btn-primary"
                 style={{ height: "3.5rem" }}
                 disabled={status === "loading"}
               >

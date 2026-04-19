@@ -219,7 +219,7 @@ a {
 .hero-form-input {
   font-size: var(--text-base) !important;
   height: clamp(3rem, 10vw, 4rem) !important;
-  padding-left: clamp(2rem, 5vw, 3rem) !important;
+  padding: 0 1.25rem !important; /* Unified symmetrical padding */
 }
 .hero-form-input-stacked {
   padding-top: var(--space-3) !important;
@@ -228,11 +228,14 @@ a {
 .hero-form-label {
   position: absolute;
   top: 0.25rem;
-  left: 3rem;
+  left: 1.25rem;
   font-size: 0.75rem;
   font-weight: bold;
   color: var(--primary);
   z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
 }
 
 @media (max-width: 640px) {
