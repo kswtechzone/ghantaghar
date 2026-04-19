@@ -44,6 +44,8 @@ jobs:
           server: titan.mysecurecloudserver.com
           username: hourlyplace_test
           password: ${{ secrets.FTP_PASSWORD }}
+          port: 21
+          secure: false
           local-dir: .next/standalone/
           server-dir: /
           dangerous-clean-slate: false
