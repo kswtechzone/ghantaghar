@@ -13,6 +13,7 @@ import AdminLocationsTab from "./AdminLocationsTab";
 import AdminAmenitiesTab from "./AdminAmenitiesTab";
 import AdminPurposesTab from "./AdminPurposesTab";
 import AdminArchivedDataTab from "./AdminArchivedDataTab";
+import AdminReviewsTab from "./AdminReviewsTab";
 import DashboardMobileSelector, { TabConfig } from "@/components/DashboardMobileSelector";
 import ConfirmationModal from "@/components/ConfirmationModal";
 
@@ -37,6 +38,7 @@ const ADMIN_TABS: TabConfig[] = [
   { id: "AMENITIES", label: "Platform Amenities", icon: "✨" },
   { id: "PURPOSES", label: "Stay Purposes", icon: "📋" },
   { id: "BLOGS", label: "Manage Blogs", icon: "✍️", badgeKey: "blogs_count" },
+  { id: "REVIEWS", label: "Manage Reviews", icon: "⭐" },
   { id: "ARCHIVED_DATA", label: "Unified Archive", icon: "📦" },
 ];
 
@@ -608,6 +610,10 @@ export default function AdminDashboard() {
 
           {activeTab === "BLOGS" && (
             <ManageBlogsTab isAdmin={true} />
+          )}
+
+          {activeTab === "REVIEWS" && (
+            <AdminReviewsTab />
           )}
 
           {activeTab === "ARCHIVED_DATA" && (
