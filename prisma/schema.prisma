@@ -17,6 +17,13 @@ model User {
   passwordHash    String
   role            String         @default("USER")
   isVerified      Boolean        @default(false)
+  address         String?        @db.Text
+  city            String?
+  district        String?
+  state           String?
+  zipCode         String?
+  country         String?
+  dateOfBirth     DateTime?
   createdAt       DateTime       @default(now())
   image           String?        @db.Text
   lastCountryCode String?
@@ -43,6 +50,12 @@ model Vendor {
   id              String    @id @default(uuid())
   userId          String    @unique
   businessName    String
+  address         String?   @db.Text
+  city            String?
+  district        String?
+  state           String?
+  zipCode         String?
+  country         String?
   approvalStatus  String    @default("PENDING")
   adminFeedback   String?   @db.Text
   deletionRequest Boolean   @default(false)
@@ -86,6 +99,8 @@ model Room {
   category       String
   description    String               @db.Text
   isVisible      Boolean              @default(true)
+  stayType       String               @default("SHORT") // "SHORT" or "LONG"
+  quantity       Int                  @default(1)
   createdAt      DateTime             @default(now())
   bookings       Booking[]
   dynamicPricing DynamicPricing[]
@@ -184,6 +199,9 @@ model Booking {
   paymentStatus   String       @default("UNPAID")
   paymentMethod   String?
   transactionId   String?
+  checkedInAt     DateTime?
+  checkedOutAt    DateTime?
+  attachedDocument String?      @db.Text
   createdAt       DateTime     @default(now())
   purpose         StayPurpose? @relation(fields: [purposeId], references: [id])
   room            Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)

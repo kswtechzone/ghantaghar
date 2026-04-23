@@ -270,6 +270,34 @@ export default function UserDashboard() {
         </div>
       )}
 
+      {!profileData?.isVerified && (
+        <div style={{ 
+          marginBottom: "2rem", 
+          padding: "1.5rem", 
+          backgroundColor: "rgba(245, 158, 11, 0.1)", 
+          border: "1px solid #f59e0b", 
+          borderRadius: "var(--radius)",
+          display: "flex",
+          alignItems: "center",
+          gap: "1.25rem"
+        }}>
+          <div style={{ fontSize: "2rem" }}>🛡️</div>
+          <div style={{ flex: 1 }}>
+            <h4 style={{ margin: "0 0 0.25rem 0", color: "#b45309" }}>Identity Verification Required</h4>
+            <p style={{ margin: 0, fontSize: "0.9rem", color: "#92400e" }}>
+              To ensure a safe community and faster booking approvals, please verify your identity by uploading a government-issued ID.
+            </p>
+          </div>
+          <button 
+            onClick={() => setActiveTab("PROFILE")}
+            className="btn btn-primary" 
+            style={{ backgroundColor: "#f59e0b", border: "none", whiteSpace: "nowrap" }}
+          >
+            Verify Now
+          </button>
+        </div>
+      )}
+
       <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem" }}>
         <h1 style={{ margin: 0 }}>{profileData?.name ? `${profileData.name.split(" ")[0]}'s Dashboard` : "User Dashboard"}</h1>
       </div>

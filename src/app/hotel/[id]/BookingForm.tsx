@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import LoginPromptModal from "@/components/LoginPromptModal";
+import BookingConflictModal from "@/components/BookingConflictModal";
  
 const TIME_OPTIONS = Array.from({ length: 96 }, (_, i) => {
   const h = Math.floor(i / 4).toString().padStart(2, '0');
@@ -78,17 +80,50 @@ export default function BookingForm({
   const [purposeId, setPurposeId] = useState(initialPurposeId || "");
   const [status, setStatus] = useState(""); // loading, success, error
   const [isUserVerified, setIsUserVerified] = useState<boolean | null>(null);
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [userAddress, setUserAddress] = useState({ address: "", city: "", district: "", zipCode: "" });
+  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [showConflictModal, setShowConflictModal] = useState(false);
+  const [conflictData, setConflictData] = useState<{ message: string, suggestions: string[] }>({ message: "", suggestions: [] });
+
+  const handleSelectTime = (date: string, time: string) => {
+    setCheckInDate(date);
+    setCheckInTime(time);
+    setShowConflictModal(false);
+  };
 
   useEffect(() => {
-    // Check if user is verified
+    // Check if user is verified and get profile data
+    setLoadingProfile(true);
     fetch("/api/user/profile")
       .then(res => res.json())
       .then(data => {
-        if (data && typeof data.isVerified === 'boolean') {
-          setIsUserVerified(data.isVerified);
+        if (data) {
+          if (typeof data.isVerified === 'boolean') {
+            setIsUserVerified(data.isVerified);
+          }
+          setUserAddress({
+            address: data.address || "",
+            city: data.city || "",
+            district: data.district || "",
+            zipCode: data.zipCode || ""
+          });
         }
       })
-      .catch(() => setIsUserVerified(null));
+      .catch(() => setIsUserVerified(null))
+      .finally(() => setLoadingProfile(false));
+  }, []);
+
+  const [userDocuments, setUserDocuments] = useState<any[]>([]);
+  const [shareDocument, setShareDocument] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/user/verification")
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data)) setUserDocuments(data);
+      })
+      .catch(console.error);
   }, []);
 
   const handleBook = async (e: React.FormEvent) => {
@@ -99,6 +134,12 @@ export default function BookingForm({
 
     setStatus("loading");
     try {
+      let docUrl = null;
+      if (shareDocument && userDocuments.length > 0) {
+        // Use the most recent document
+        docUrl = userDocuments[0].documentUrl;
+      }
+
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -108,15 +149,35 @@ export default function BookingForm({
           durationType: duration,
           numAdults: adults,
           numChildren: children,
-          purposeId
+          purposeId,
+          attachedDocument: docUrl
         })
       });
+
+      if (res.status === 401) {
+        setShowLoginModal(true);
+        setStatus("idle");
+        return;
+      }
+
       if (!res.ok) {
-        throw new Error("Failed to book (Are you logged in as USER?)");
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 409) {
+          setConflictData({ 
+            message: data.message || "There is a booking conflict for this time slot.", 
+            suggestions: data.suggestions || [] 
+          });
+          setShowConflictModal(true);
+          setStatus("idle");
+          return;
+        }
+        throw new Error(data.error || "Failed to book (Are you logged in as USER?)");
       }
       setStatus("success");
     } catch (err: any) {
-      alert(err.message);
+      if (status !== "idle") {
+        alert(err.message);
+      }
       setStatus("error");
     }
   };
@@ -350,12 +411,98 @@ export default function BookingForm({
           </div>
         )}
 
+        {/* Address Verification Section */}
+        {!loadingProfile && isUserVerified !== null && !userAddress.address && (
+          <div className="address-section" style={{ 
+            width: "100%", 
+            padding: "1.5rem",
+            backgroundColor: "rgba(var(--destructive-rgb), 0.05)",
+            borderRadius: "24px",
+            border: "1px dashed var(--destructive)",
+            marginTop: "1rem",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            textAlign: "center",
+            gap: "0.75rem"
+          }}>
+            <span style={{ fontSize: "2rem" }}>📍</span>
+            <div>
+              <h3 style={{ marginBottom: "0.25rem", fontSize: "1.1rem", fontWeight: 700, color: "var(--destructive)" }}>Complete Your Profile</h3>
+              <p style={{ fontSize: "0.85rem", color: "var(--secondary-foreground)" }}>
+                To book a room, you must have a valid address in your profile for regulatory requirements.
+              </p>
+            </div>
+            <a 
+              href="/profile" 
+              className="btn btn-outline" 
+              style={{ padding: "0.5rem 1.5rem", borderRadius: "12px", fontSize: "0.9rem", fontWeight: 700 }}
+            >
+              Update Profile Address
+            </a>
+          </div>
+        )}
+
+        {/* Document Sharing Section */}
+        <div style={{ 
+          width: "100%", 
+          padding: "1.25rem", 
+          backgroundColor: "rgba(var(--primary-rgb), 0.04)", 
+          borderRadius: "20px",
+          border: "1px solid var(--border)",
+          display: "flex",
+          flexDirection: "column",
+          gap: "0.75rem"
+        }}>
+          <label style={{ fontSize: "0.9rem", fontWeight: "700", display: "flex", alignItems: "center", gap: "0.75rem", cursor: "pointer" }}>
+            <input 
+              type="checkbox" 
+              checked={shareDocument}
+              onChange={e => setShareDocument(e.target.checked)}
+              disabled={userDocuments.length === 0}
+              style={{ width: "20px", height: "20px", accentColor: "var(--primary)" }}
+            />
+            Share my ID/Verification document with the vendor
+          </label>
+          
+          {userDocuments.length > 0 ? (
+            <p style={{ fontSize: "0.8rem", color: "var(--secondary-foreground)", margin: 0, paddingLeft: "2.25rem" }}>
+              Selected: <strong>{userDocuments[0].documentType}</strong> (Uploaded on {new Date(userDocuments[0].uploadedAt).toLocaleDateString()})
+            </p>
+          ) : (
+            <div style={{ paddingLeft: "2.25rem" }}>
+              <p style={{ fontSize: "0.8rem", color: "#b45309", margin: "0 0 0.5rem 0" }}>
+                ⚠️ No verification documents found in your profile.
+              </p>
+              <a href="/profile" style={{ fontSize: "0.85rem", color: "var(--primary)", fontWeight: "bold", textDecoration: "underline" }}>
+                Upload ID to your profile first
+              </a>
+            </div>
+          )}
+        </div>
+
         <div style={{ flex: 1, display: "flex", alignItems: "flex-end" }}>
-          <button type="submit" className="btn btn-primary" style={{ width: "100%", height: "3rem" }} disabled={status === "loading"}>
+          <button 
+            type="submit" 
+            className="btn btn-primary" 
+            style={{ width: "100%", height: "3.5rem", borderRadius: "18px", fontWeight: 700, fontSize: "1.1rem" }} 
+            disabled={status === "loading" || (!loadingProfile && isUserVerified !== null && !userAddress.address)}
+          >
             {status === "loading" ? "Processing..." : "Book Now"}
           </button>
         </div>
       </div>
+      <LoginPromptModal 
+        isOpen={showLoginModal} 
+        onClose={() => setShowLoginModal(false)} 
+        />
+      <BookingConflictModal 
+        isOpen={showConflictModal}
+        onClose={() => setShowConflictModal(false)}
+        onSelectTime={handleSelectTime}
+        message={conflictData.message}
+        suggestions={conflictData.suggestions}
+      />
     </form>
   )
 

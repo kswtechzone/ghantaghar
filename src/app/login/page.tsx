@@ -29,7 +29,7 @@ export default function Login() {
 
       const { user } = await res.json();
       // Force a hard navigation so the Root Layout Server Component securely picks up the new auth cookie
-      if (user.role === "ADMIN") window.location.href = "/admin/dashboard";
+      if (user.role === "ADMIN" || user.role === "SUPER_ADMIN") window.location.href = "/admin/dashboard";
       else if (user.role === "VENDOR") window.location.href = "/dashboard/vendor";
       else window.location.href = "/dashboard/user";
       

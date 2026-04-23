@@ -229,8 +229,12 @@ export default function VendorDashboard() {
   const fetchVendorBookings = (signal?: AbortSignal, silent: boolean = false) => {
     if (!silent) setLoadingBookings(true);
     fetch("/api/vendor/bookings", { signal })
-      .then(res => {
-        if (!res.ok) throw new Error("Connection lost: Unable to fetch bookings.");
+      .then(async res => {
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          const msg = errorData.error || (res.status === 401 ? "Session expired. Please login again." : res.status === 403 ? "Access denied." : "Server error.");
+          throw new Error(msg);
+        }
         return res.json();
       })
       .then(data => {
@@ -240,7 +244,10 @@ export default function VendorDashboard() {
       .catch(err => {
         if (err.name === 'AbortError') return;
         console.error(err);
-        if (!silent) setLoadingBookings(false);
+        if (!silent) {
+          setError(err.message);
+          setLoadingBookings(false);
+        }
       });
   };
 
@@ -248,8 +255,12 @@ export default function VendorDashboard() {
     setLoadingAnalytics(true);
     setError(null);
     fetch("/api/vendor/analytics", { signal })
-      .then(res => {
-        if (!res.ok) throw new Error("Dashboard data currently unavailable.");
+      .then(async res => {
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          const msg = errorData.error || (res.status === 401 ? "Session expired." : res.status === 403 ? "Access denied." : "Dashboard data currently unavailable.");
+          throw new Error(msg);
+        }
         return res.json();
       })
       .then(data => {

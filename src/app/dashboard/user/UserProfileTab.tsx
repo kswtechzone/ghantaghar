@@ -77,6 +77,16 @@ export default function UserProfileTab({
                 <label className="label">Role</label>
                 <p style={{ margin: 0 }}><span className="badge">{profileData.role}</span></p>
               </div>
+              {!profileData.isVerified && (
+                <div>
+                  <label className="label">Date of Birth</label>
+                  <p style={{ fontWeight: 600, margin: 0 }}>
+                    {profileData.dateOfBirth && !isNaN(new Date(profileData.dateOfBirth).getTime())
+                      ? new Date(profileData.dateOfBirth).toLocaleDateString()
+                      : "Not provided"}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 

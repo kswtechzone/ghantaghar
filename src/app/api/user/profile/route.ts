@@ -17,12 +17,25 @@ export async function GET() {
         role: true,
         image: true,
         isVerified: true,
+        address: true,
+        city: true,
+        district: true,
+        state: true,
+        zipCode: true,
+        country: true,
+        dateOfBirth: true,
         vendorProfile: {
           select: {
             businessName: true,
             approvalStatus: true,
             isArchived: true,
-            deletionRequest: true
+            deletionRequest: true,
+            address: true,
+            city: true,
+            district: true,
+            state: true,
+            zipCode: true,
+            country: true
           }
         }
       }
@@ -48,7 +61,14 @@ export async function PUT(req: Request) {
     const name = formData.get("name") as string;
     const phone = formData.get("phone") as string;
     const phoneCode = formData.get("phoneCode") as string;
+    const address = formData.get("address") as string;
+    const city = formData.get("city") as string;
+    const district = formData.get("district") as string;
+    const state = formData.get("state") as string;
+    const zipCode = formData.get("zipCode") as string;
+    const country = formData.get("country") as string;
     const businessName = formData.get("businessName") as string | null;
+    const dateOfBirth = formData.get("dateOfBirth") as string | null;
     const imageFile = formData.get("image") as File | null;
 
     if (!name) {
@@ -77,6 +97,13 @@ export async function PUT(req: Request) {
         name,
         phone,
         phoneCode,
+        address,
+        city,
+        district,
+        state,
+        zipCode,
+        country,
+        dateOfBirth: (dateOfBirth && !isNaN(new Date(dateOfBirth).getTime())) ? new Date(dateOfBirth) : null,
         ...(imagePath ? { image: imagePath } : {})
       },
       select: {
@@ -87,14 +114,18 @@ export async function PUT(req: Request) {
     });
 
     // Update Vendor record if applicable (defensive upsert)
-    if (updatedUser.role === "VENDOR" && businessName) {
+    if (updatedUser.role === "VENDOR") {
       await prisma.vendor.upsert({
         where: { userId: session.userId },
-        update: { businessName },
+        update: { 
+          businessName: businessName || undefined,
+          address, city, district, state, zipCode, country
+        },
         create: { 
           userId: session.userId,
-          businessName: businessName,
-          approvalStatus: "PENDING" 
+          businessName: businessName || `${updatedUser.name}'s Business`,
+          approvalStatus: "PENDING",
+          address, city, district, state, zipCode, country
         }
       });
     }
@@ -111,6 +142,13 @@ export async function PUT(req: Request) {
         role: true,
         image: true,
         isVerified: true,
+        address: true,
+        city: true,
+        district: true,
+        state: true,
+        zipCode: true,
+        country: true,
+        dateOfBirth: true,
         vendorProfile: {
           select: {
             businessName: true,

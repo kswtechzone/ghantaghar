@@ -129,9 +129,15 @@ export default async function HotelDetails({
                   </div>
                 </div>
                 
-                <p style={{ color: "var(--secondary-foreground)", marginBottom: "1rem" }}>
-                  {room.description}
-                </p>
+                {room.amenities && room.amenities.length > 0 && (
+                  <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBottom: "1rem" }}>
+                    {room.amenities.map((aMap: any) => (
+                      <span key={aMap.id} style={{ padding: "0.1rem 0.4rem", backgroundColor: "var(--secondary)", color: "var(--secondary-foreground)", borderRadius: "4px", fontSize: "0.7rem", fontWeight: "600", border: "1px solid var(--border)" }}>
+                        {aMap.amenity.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
 
 
                 <div style={{ marginTop: "auto" }}>

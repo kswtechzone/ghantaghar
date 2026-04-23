@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import LoginPromptModal from "@/components/LoginPromptModal";
 
 export default function ReviewsSection({ hotelId, initialReviews }: { hotelId: string, initialReviews: any[] }) {
   const [reviews, setReviews] = useState<any[]>(initialReviews);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,8 +28,10 @@ export default function ReviewsSection({ hotelId, initialReviews }: { hotelId: s
         setComment("");
         setRating(5);
         alert("Review submitted!");
+      } else if (res.status === 401) {
+        setShowLoginModal(true);
       } else {
-        const errorData = await res.json();
+        const errorData = await res.json().catch(() => ({}));
         alert(errorData.error || "Failed to submit review");
       }
     } catch(err) {
@@ -108,6 +112,10 @@ export default function ReviewsSection({ hotelId, initialReviews }: { hotelId: s
         </div>
 
       </div>
+      <LoginPromptModal 
+        isOpen={showLoginModal} 
+        onClose={() => setShowLoginModal(false)} 
+      />
     </div>
   );
 }

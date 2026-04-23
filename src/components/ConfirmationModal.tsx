@@ -1,4 +1,7 @@
+"use client";
+
 import React from 'react';
+import { createPortal } from 'react-dom';
 
 export interface ConfirmationModalProps {
   isOpen: boolean;
@@ -7,7 +10,7 @@ export interface ConfirmationModalProps {
   title?: string;
   message: string;
   confirmText?: string;
-  cancelText?: string;
+  cancelText?: string | null;
   isDestructive?: boolean;
 }
 
@@ -21,20 +24,55 @@ export default function ConfirmationModal({
   cancelText = "Cancel",
   isDestructive = true
 }: ConfirmationModalProps) {
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === "undefined") return null;
 
-  return (
-    <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', animation: 'fadeIn 0.2s ease-out' }}>
-      <div className="card" style={{ maxWidth: '400px', width: '90%', padding: '2rem', textAlign: 'center', animation: 'fadeIn 0.3s ease-out' }}>
-        <h3 style={{ marginBottom: '1rem', color: 'var(--foreground)' }}>{title}</h3>
-        <p style={{ color: 'var(--secondary-foreground)', marginBottom: '1.5rem', fontSize: '0.95rem' }}>
+  return createPortal(
+    <div 
+      onClick={onClose}
+      style={{ 
+        position: 'fixed', 
+        inset: 0, 
+        backgroundColor: 'rgba(0,0,0,0.5)', 
+        backdropFilter: 'blur(8px)',
+        zIndex: 100000, 
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '1rem',
+        boxSizing: 'border-box',
+      }}
+    >
+      <div 
+        onClick={(e) => e.stopPropagation()}
+        className="card animate-fade-in" 
+        style={{ 
+          maxWidth: '420px', 
+          width: '100%', 
+          padding: '2.5rem 1.5rem', 
+          textAlign: 'center',
+          borderRadius: '2rem',
+          boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)',
+          border: '1px solid var(--border)',
+          maxHeight: 'calc(100vh - 2rem)',
+          overflowY: 'auto',
+          boxSizing: 'border-box',
+        }}
+      >
+        <h3 style={{ fontSize: '1.75rem', marginBottom: '1rem', color: 'var(--foreground)' }}>{title}</h3>
+        <p style={{ color: 'var(--secondary-foreground)', marginBottom: '2rem', fontSize: '1.05rem', lineHeight: 1.6 }}>
           {message}
         </p>
-        <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
-          <button className="btn btn-outline" onClick={onClose}>{cancelText}</button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <button 
             className="btn btn-primary" 
-            style={isDestructive ? { backgroundColor: 'var(--destructive)', color: 'white' } : {}} 
+            style={{ 
+              width: '100%', 
+              padding: '1rem', 
+              borderRadius: '1rem', 
+              backgroundColor: isDestructive ? 'var(--destructive)' : 'var(--primary)',
+              color: 'white',
+              fontWeight: 'bold'
+            }} 
             onClick={() => {
               onConfirm();
               onClose();
@@ -42,8 +80,18 @@ export default function ConfirmationModal({
           >
             {confirmText}
           </button>
+          {cancelText && (
+            <button 
+              className="btn btn-outline" 
+              style={{ width: '100%', padding: '1rem', borderRadius: '1rem' }} 
+              onClick={onClose}
+            >
+              {cancelText}
+            </button>
+          )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

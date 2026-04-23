@@ -12,21 +12,39 @@ export async function GET() {
 
     if (!vendor) return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
 
-    const totalHotels = await prisma.hotel.count({
-      where: { vendorId: vendor.id }
-    });
+    let totalHotels = 0;
+    try {
+      totalHotels = await prisma.hotel.count({ where: { vendorId: vendor.id } });
+    } catch (e: any) {
+      console.error("Analytics: Failed to count hotels", e);
+      throw new Error("Failed to count hotels: " + e.message);
+    }
 
-    const totalRooms = await prisma.room.count({
-      where: { hotel: { vendorId: vendor.id } }
-    });
+    let totalRooms = 0;
+    try {
+      totalRooms = await prisma.room.count({ where: { hotel: { vendorId: vendor.id } } });
+    } catch (e: any) {
+      console.error("Analytics: Failed to count rooms", e);
+      throw new Error("Failed to count rooms: " + e.message);
+    }
 
-    const blogsCount = await prisma.blog.count({
-      where: { vendorId: vendor.id }
-    });
+    let blogsCount = 0;
+    try {
+      blogsCount = await prisma.blog.count({ where: { vendorId: vendor.id } });
+    } catch (e: any) {
+      console.error("Analytics: Failed to count blogs", e);
+      throw new Error("Failed to count blogs: " + e.message);
+    }
 
-    const bookings = await prisma.booking.findMany({
-      where: { room: { hotel: { vendorId: vendor.id } } }
-    });
+    let bookings: any[] = [];
+    try {
+      bookings = await prisma.booking.findMany({
+        where: { room: { hotel: { vendorId: vendor.id } } }
+      });
+    } catch (e: any) {
+      console.error("Analytics: Failed to fetch bookings", e);
+      throw new Error("Failed to fetch bookings: " + e.message);
+    }
 
     let totalEarnings = 0;
     let pendingCount = 0;
@@ -62,6 +80,6 @@ export async function GET() {
     if (error.message === "Unauthorized" || error.message === "Forbidden") {
       return NextResponse.json({ error: error.message }, { status: 401 });
     }
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
   }
 }

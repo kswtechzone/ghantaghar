@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import ConfirmationModal from "@/components/ConfirmationModal";
 
 export default function AdminReviewsTab() {
@@ -108,12 +109,37 @@ export default function AdminReviewsTab() {
         isDestructive={true}
       />
 
-      {isEditModalOpen && (
-        <div style={{
-          position: "fixed", top: 0, left: 0, width: "100vw", height: "100vh",
-          background: "rgba(0,0,0,0.5)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 1000
-        }}>
-          <div className="card animate-fade-in" style={{ width: "95%", maxWidth: "500px", padding: "2rem" }}>
+      {isEditModalOpen && typeof document !== "undefined" && createPortal(
+        <div 
+          onClick={() => setIsEditModalOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(0,0,0,0.5)",
+            backdropFilter: "blur(8px)",
+            zIndex: 100000,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "1rem",
+            boxSizing: "border-box",
+          }}
+        >
+          <div 
+            onClick={(e) => e.stopPropagation()}
+            className="card animate-fade-in" 
+            style={{
+              width: "100%",
+              maxWidth: "500px",
+              padding: "2rem",
+              borderRadius: "2rem",
+              boxShadow: "0 25px 50px -12px rgba(0,0,0,0.5)",
+              border: "1px solid var(--border)",
+              maxHeight: "calc(100vh - 2rem)",
+              overflowY: "auto",
+              boxSizing: "border-box",
+            }}
+          >
             <h3 style={{ marginBottom: "1.5rem" }}>Edit Review</h3>
             
             <div style={{ marginBottom: "1rem" }}>
@@ -158,7 +184,8 @@ export default function AdminReviewsTab() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <div>

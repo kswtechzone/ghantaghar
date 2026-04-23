@@ -33,6 +33,34 @@ export default function VendorProfileTab({
           </a>
         )}
       </div>
+      {!userProfile?.isVerified && (
+        <div style={{ 
+          marginBottom: "2rem", 
+          padding: "1.5rem", 
+          backgroundColor: "rgba(245, 158, 11, 0.1)", 
+          border: "1px solid #f59e0b", 
+          borderRadius: "var(--radius)",
+          display: "flex",
+          alignItems: "center",
+          gap: "1.25rem"
+        }}>
+          <div style={{ fontSize: "2rem" }}>🛡️</div>
+          <div style={{ flex: 1 }}>
+            <h4 style={{ margin: "0 0 0.25rem 0", color: "#b45309" }}>Identity Verification Required</h4>
+            <p style={{ margin: 0, fontSize: "0.9rem", color: "#92400e" }}>
+              To ensure platform safety and build trust with your guests, please upload a government-issued ID. 
+              Verified vendors receive a trust badge on their property listings.
+            </p>
+          </div>
+          <button 
+            onClick={() => document.getElementById('id-upload-vendor')?.scrollIntoView({ behavior: 'smooth' })}
+            className="btn btn-primary" 
+            style={{ backgroundColor: "#f59e0b", border: "none", whiteSpace: "nowrap" }}
+          >
+            Verify Now
+          </button>
+        </div>
+      )}
 
       {userProfile ? (
         <div style={{ display: "flex", gap: "3rem", flexWrap: "wrap", alignItems: "flex-start" }}>
@@ -101,6 +129,26 @@ export default function VendorProfileTab({
                   <label style={{ fontSize: "0.875rem", color: "var(--secondary-foreground)", display: "block" }}>Phone</label>
                   <p style={{ fontWeight: "600", margin: 0 }}>{userProfile.phone || "Not provided"}</p>
                 </div>
+                {!userProfile.isVerified && (
+                  <div>
+                    <label style={{ fontSize: "0.875rem", color: "var(--secondary-foreground)", display: "block" }}>Date of Birth</label>
+                    <p style={{ fontWeight: "600", margin: 0 }}>
+                      {userProfile.dateOfBirth && !isNaN(new Date(userProfile.dateOfBirth).getTime())
+                        ? new Date(userProfile.dateOfBirth).toLocaleDateString()
+                        : "Not provided"}
+                    </p>
+                  </div>
+                )}
+                {userProfile.address && (
+                  <div style={{ gridColumn: "1 / -1" }}>
+                    <label style={{ fontSize: "0.875rem", color: "var(--secondary-foreground)", display: "block" }}>Detailed Address</label>
+                    <p style={{ fontWeight: "600", margin: "0.25rem 0 0 0", lineHeight: "1.5" }}>
+                      {userProfile.address}<br/>
+                      {userProfile.city}, {userProfile.district}, {userProfile.state} {userProfile.zipCode}<br/>
+                      {userProfile.country}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
 

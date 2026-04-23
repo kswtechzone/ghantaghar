@@ -63,12 +63,14 @@ function RegisterForm() {
       return;
     }
 
-    try {
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, phone, phoneCode, role }),
-      });
+      try {
+        const res = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ 
+            name, email, password, phone, phoneCode, role
+          }),
+        });
 
       if (!res.ok) {
         const body = await res.json();
@@ -77,7 +79,7 @@ function RegisterForm() {
 
       const { user } = await res.json();
       // Force a hard navigation so the Root Layout Server Component securely picks up the new auth cookie
-      if (user.role === "ADMIN") window.location.href = "/admin/dashboard";
+      if (user.role === "ADMIN" || user.role === "SUPER_ADMIN") window.location.href = "/admin/dashboard";
       else if (user.role === "VENDOR") window.location.href = "/dashboard/vendor";
       else window.location.href = "/dashboard/user";
       
@@ -87,207 +89,164 @@ function RegisterForm() {
   };
 
   return (
-    <div className="container" style={{ maxWidth: "450px", padding: "4rem 1rem" }}>
-      <div className="card animate-fade-in">
-        <h2 style={{ textAlign: "center", marginBottom: "2rem" }}>Create an Account</h2>
+    <div className="container" style={{ maxWidth: "600px", padding: "4rem 1rem" }}>
+      <div className="card animate-fade-in" style={{ borderRadius: "2rem", padding: "2.5rem" }}>
+        <h2 style={{ textAlign: "center", marginBottom: "2.5rem", fontSize: "2rem", fontWeight: 800 }}>Create an Account</h2>
         
         {error && (
-          <div style={{ padding: "1rem", backgroundColor: "var(--destructive)", color: "white", borderRadius: "var(--radius)", marginBottom: "1rem" }}>
+          <div style={{ padding: "1rem", backgroundColor: "var(--destructive)", color: "white", borderRadius: "var(--radius)", marginBottom: "1.5rem" }}>
             {error}
           </div>
         )}
 
-        <form onSubmit={handleRegister} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-          <div>
-            <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>I want to...</label>
+        <form onSubmit={handleRegister} style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+          <div style={{ marginBottom: "0.5rem" }}>
+            <label style={{ display: "block", marginBottom: "0.75rem", fontWeight: "700", fontSize: "0.95rem" }}>I want to...</label>
             <div style={{ display: "flex", gap: "1rem" }}>
               <button
                 type="button"
                 onClick={() => setRole("USER")}
                 style={{
                   flex: 1,
-                  padding: "1rem",
-                  borderRadius: "var(--radius)",
+                  padding: "1.25rem",
+                  borderRadius: "1.25rem",
                   border: role === "USER" ? "2px solid var(--primary)" : "1px solid var(--border)",
-                  background: role === "USER" ? "rgba(166, 118, 83, 0.05)" : "var(--background)",
+                  background: role === "USER" ? "rgba(var(--primary-rgb), 0.05)" : "var(--background)",
                   color: "var(--foreground)",
                   cursor: "pointer",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
                   gap: "0.5rem",
-                  transition: "all 0.2s ease",
-                  boxShadow: role === "USER" ? "0 4px 12px rgba(166, 118, 83, 0.15)" : "none"
+                  transition: "all 0.3s ease",
+                  boxShadow: role === "USER" ? "0 10px 20px rgba(var(--primary-rgb), 0.15)" : "none"
                 }}
               >
-                <span style={{ fontSize: "1.5rem" }}>🏨</span>
-                <span style={{ fontWeight: role === "USER" ? "600" : "500" }}>Book Rooms</span>
+                <span style={{ fontSize: "2rem" }}>🏩</span>
+                <span style={{ fontWeight: role === "USER" ? "700" : "600" }}>Book Rooms</span>
               </button>
               <button
                 type="button"
                 onClick={() => setRole("VENDOR")}
                 style={{
                   flex: 1,
-                  padding: "1rem",
-                  borderRadius: "var(--radius)",
+                  padding: "1.25rem",
+                  borderRadius: "1.25rem",
                   border: role === "VENDOR" ? "2px solid var(--primary)" : "1px solid var(--border)",
-                  background: role === "VENDOR" ? "rgba(166, 118, 83, 0.05)" : "var(--background)",
+                  background: role === "VENDOR" ? "rgba(var(--primary-rgb), 0.05)" : "var(--background)",
                   color: "var(--foreground)",
                   cursor: "pointer",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
                   gap: "0.5rem",
-                  transition: "all 0.2s ease",
-                  boxShadow: role === "VENDOR" ? "0 4px 12px rgba(166, 118, 83, 0.15)" : "none"
+                  transition: "all 0.3s ease",
+                  boxShadow: role === "VENDOR" ? "0 10px 20px rgba(var(--primary-rgb), 0.15)" : "none"
                 }}
               >
-                <span style={{ fontSize: "1.5rem" }}>🏢</span>
-                <span style={{ fontWeight: role === "VENDOR" ? "600" : "500" }}>List Hotels</span>
+                <span style={{ fontSize: "2rem" }}>🏢</span>
+                <span style={{ fontWeight: role === "VENDOR" ? "700" : "600" }}>List Hotels</span>
               </button>
             </div>
-          </div>          <div>
-            <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>Full Name</label>
-            <input type="text" className="input" required value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
           </div>
-          <div>
-            <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>Email</label>
-            <input type="email" className="input" required value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} />
-          </div>
-          <div>
-            <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>Phone Number</label>
-            <div className="input-group-fluid">
-              <select 
-                className="input" 
-                value={phoneCode} 
-                onChange={(e) => setPhoneCode(e.target.value)}
-                style={{ width: "140px" }}
-              >
-                <option value="+977">🇳🇵 +977</option>
-                <option value="+91">🇮🇳 +91</option>
-                <option value="+1">🇺🇸 +1</option>
-                <option value="+44">🇬🇧 +44</option>
-                <option value="+61">🇦🇺 +61</option>
-                <option value="+971">🇦🇪 +971</option>
-                <option value="+974">🇶🇦 +974</option>
-                <option value="+966">🇸🇦 +966</option>
-                <option value="+60">🇲🇾 +60</option>
-                <option value="+81">🇯🇵 +81</option>
-                <option value="+82">🇰🇷 +82</option>
-                <option value="+86">🇨🇳 +86</option>
-                <option value="+65">🇸🇬 +65</option>
-                <option value="+49">🇩🇪 +49</option>
-                <option value="+33">🇫🇷 +33</option>
-              </select>
-              <input 
-                type="text" 
-                className="input" 
-                required 
-                placeholder="98XXXXXXXX"
-                value={phone} 
-                onChange={(e) => setPhone(e.target.value)} 
-                maxLength={20} 
-              />
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.25rem" }}>
+            <div style={{ gridColumn: "span 2" }}>
+              <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "600" }}>Full Name</label>
+              <input type="text" className="input" required value={name} onChange={(e) => setName(e.target.value)} maxLength={100} placeholder="Enter your full name" />
             </div>
-          </div>
-          <div>
-            <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>Password</label>
-            <div style={{ position: "relative" }}>
-              <input 
-                type={showPassword ? "text" : "password"}
-                className="input" 
-                required 
-                value={password} 
-                onChange={(e) => setPassword(e.target.value)} 
-                onFocus={() => setShowPasswordRules(true)}
-                maxLength={128}
-                autoComplete="new-password"
-                style={{ paddingRight: "2.75rem" }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: "absolute",
-                  right: "0.75rem",
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  fontSize: "1.1rem",
-                  color: "var(--secondary-foreground)",
-                  padding: "0.25rem",
-                  display: "flex",
-                  alignItems: "center"
-                }}
-                tabIndex={-1}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-              >
-                {showPassword ? "🙈" : "👁️"}
-              </button>
+            
+            <div style={{ gridColumn: "span 2" }}>
+              <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "600" }}>Email Address</label>
+              <input type="email" className="input" required value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} placeholder="example@mail.com" />
             </div>
 
-            {/* Password Strength Indicator */}
-            {password.length > 0 && (
-              <div style={{ marginTop: "0.75rem" }}>
-                {/* Strength bar */}
-                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
-                  <div style={{ 
-                    flex: 1, 
-                    height: "4px", 
-                    borderRadius: "2px", 
-                    backgroundColor: "var(--border)",
-                    overflow: "hidden"
-                  }}>
-                    <div style={{
-                      width: passwordValidation.strength === "strong" ? "100%" : passwordValidation.strength === "fair" ? "66%" : `${Math.min(passwordRules.filter(r => r.met).length / passwordRules.length * 100, 33)}%`,
-                      height: "100%",
-                      backgroundColor: strengthColor,
-                      borderRadius: "2px",
-                      transition: "width 0.3s ease, background-color 0.3s ease"
-                    }} />
-                  </div>
-                  <span style={{ fontSize: "0.7rem", fontWeight: "bold", color: strengthColor, minWidth: "40px" }}>
-                    {strengthLabel}
-                  </span>
-                </div>
-
-                {/* Requirement checklist */}
-                {showPasswordRules && (
-                  <div style={{ 
-                    display: "flex", 
-                    flexDirection: "column", 
-                    gap: "0.25rem",
-                    padding: "0.75rem",
-                    backgroundColor: "var(--secondary)",
-                    borderRadius: "var(--radius)",
-                    fontSize: "0.8rem"
-                  }}>
-                    {passwordRules.map((rule, i) => (
-                      <div key={i} style={{ 
-                        display: "flex", 
-                        alignItems: "center", 
-                        gap: "0.5rem",
-                        color: rule.met ? "var(--success)" : "var(--secondary-foreground)",
-                        transition: "color 0.2s ease"
-                      }}>
-                        <span style={{ fontSize: "0.9rem" }}>{rule.met ? "✅" : "○"}</span>
-                        <span style={{ textDecoration: rule.met ? "line-through" : "none", opacity: rule.met ? 0.7 : 1 }}>
-                          {rule.label}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
+            <div style={{ gridColumn: "span 2" }}>
+              <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "600" }}>Phone Number</label>
+              <div style={{ display: "flex", gap: "0.5rem" }}>
+                <select 
+                  className="input" 
+                  value={phoneCode} 
+                  onChange={(e) => setPhoneCode(e.target.value)}
+                  style={{ width: "120px", flexShrink: 0 }}
+                >
+                  <option value="+977">🇳🇵 +977</option>
+                  <option value="+91">🇮🇳 +91</option>
+                  <option value="+1">🇺🇸 +1</option>
+                  <option value="+44">🇬🇧 +44</option>
+                </select>
+                <input 
+                  type="text" 
+                  className="input" 
+                  required 
+                  placeholder="98XXXXXXXX"
+                  value={phone} 
+                  onChange={(e) => setPhone(e.target.value)} 
+                  maxLength={20} 
+                />
               </div>
-            )}
-          </div>
+            </div>
 
-          {/* Confirm Password */}
-          <div>
-            <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500" }}>Confirm Password</label>
-            <div style={{ position: "relative" }}>
+            <div style={{ gridColumn: "span 2", marginTop: "1rem" }}>
+              <h3 style={{ fontSize: "1.1rem", fontWeight: 700, margin: "0 0 0.5rem 0", color: "var(--primary)" }}>Security</h3>
+              <div style={{ borderTop: "1px solid var(--border)", marginBottom: "0.5rem" }}></div>
+            </div>
+
+            <div style={{ gridColumn: "span 2" }}>
+              <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "600" }}>Password</label>
+              <div style={{ position: "relative" }}>
+                <input 
+                  type={showPassword ? "text" : "password"}
+                  className="input" 
+                  required 
+                  value={password} 
+                  onChange={(e) => setPassword(e.target.value)} 
+                  onFocus={() => setShowPasswordRules(true)}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  style={{ paddingRight: "2.75rem" }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  style={{
+                    position: "absolute",
+                    right: "0.75rem",
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    fontSize: "1.1rem",
+                    padding: "0.25rem",
+                    display: "flex",
+                    alignItems: "center"
+                  }}
+                >
+                  {showPassword ? "🙈" : "👁️"}
+                </button>
+              </div>
+
+              {password.length > 0 && (
+                <div style={{ marginTop: "0.75rem" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
+                    <div style={{ flex: 1, height: "4px", borderRadius: "2px", backgroundColor: "var(--border)", overflow: "hidden" }}>
+                      <div style={{
+                        width: passwordValidation.strength === "strong" ? "100%" : passwordValidation.strength === "fair" ? "66%" : `${Math.min(passwordRules.filter(r => r.met).length / passwordRules.length * 100, 33)}%`,
+                        height: "100%",
+                        backgroundColor: strengthColor,
+                        borderRadius: "2px",
+                        transition: "width 0.3s ease"
+                      }} />
+                    </div>
+                    <span style={{ fontSize: "0.7rem", fontWeight: "bold", color: strengthColor }}>{strengthLabel}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div style={{ gridColumn: "span 2" }}>
+              <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "600" }}>Confirm Password</label>
               <input 
                 type={showPassword ? "text" : "password"}
                 className="input" 
@@ -296,50 +255,20 @@ function RegisterForm() {
                 onChange={(e) => setConfirmPassword(e.target.value)} 
                 maxLength={128}
                 autoComplete="new-password"
-                style={{ paddingRight: "2.75rem" }}
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: "absolute",
-                  right: "0.75rem",
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  fontSize: "1.1rem",
-                  color: "var(--secondary-foreground)",
-                  padding: "0.25rem",
-                  display: "flex",
-                  alignItems: "center"
-                }}
-                tabIndex={-1}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-              >
-                {showPassword ? "🙈" : "👁️"}
-              </button>
+              {confirmPassword.length > 0 && !passwordsMatch && (
+                <p style={{ color: "var(--destructive)", fontSize: "0.8rem", marginTop: "0.4rem" }}>⚠️ Passwords do not match</p>
+              )}
             </div>
-            {confirmPassword.length > 0 && !passwordsMatch && (
-              <p style={{ color: "var(--destructive)", fontSize: "0.8rem", marginTop: "0.4rem", margin: "0.4rem 0 0 0" }}>
-                ⚠️ Passwords do not match
-              </p>
-            )}
-            {confirmPassword.length > 0 && passwordsMatch && (
-              <p style={{ color: "var(--success)", fontSize: "0.8rem", marginTop: "0.4rem", margin: "0.4rem 0 0 0" }}>
-                ✅ Passwords match
-              </p>
-            )}
           </div>
 
           <button 
             type="submit" 
             className="btn btn-primary" 
-            style={{ width: "100%", marginTop: "1rem" }}
+            style={{ width: "100%", marginTop: "1.5rem", padding: "1.125rem", fontSize: "1.1rem", fontWeight: 700, borderRadius: "1rem" }}
             disabled={!canSubmit}
           >
-            Sign Up
+            Create My Account
           </button>
         </form>
 

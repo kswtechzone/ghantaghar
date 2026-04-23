@@ -17,8 +17,12 @@ export async function requireAuth(roles?: string[]) {
     throw new Error("Unauthorized");
   }
 
-  if (roles && !roles.includes(session.role)) {
-    throw new Error("Forbidden");
+  if (roles) {
+    // Treat SUPER_ADMIN as ADMIN for all checks
+    const effectiveRoles = roles.includes("ADMIN") ? [...roles, "SUPER_ADMIN"] : roles;
+    if (!effectiveRoles.includes(session.role)) {
+      throw new Error("Forbidden");
+    }
   }
 
   return session;

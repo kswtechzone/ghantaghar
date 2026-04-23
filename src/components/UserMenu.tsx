@@ -24,7 +24,7 @@ export default function UserMenu({ user }: { user: any }) {
   }, [isOpen]);
 
   // Derive dashboard link
-  const dashboardLink = user.role === "ADMIN" ? "/admin/dashboard" : user.role === "VENDOR" ? "/dashboard/vendor" : "/dashboard/user";
+  const dashboardLink = (user.role === "ADMIN" || user.role === "SUPER_ADMIN") ? "/admin/dashboard" : user.role === "VENDOR" ? "/dashboard/vendor" : "/dashboard/user";
 
   const handleLogout = async () => {
     try {

@@ -72,6 +72,7 @@ export default function AdminDashboard() {
     title: string;
     message: string;
     confirmText?: string;
+    cancelText?: string | null;
     isDestructive?: boolean;
     onConfirm: () => void;
   }>({ isOpen: false, title: "", message: "", onConfirm: () => {} });
@@ -298,7 +299,18 @@ export default function AdminDashboard() {
   }
 
   const handleCreatePurpose = async () => {
-    if (!newPurpose.trim()) return;
+    if (!newPurpose.trim()) {
+      setConfirmConfig({
+        isOpen: true,
+        title: "Input Required",
+        message: "Please enter a name for the stay purpose.",
+        confirmText: "OK",
+        cancelText: null,
+        isDestructive: false,
+        onConfirm: () => {}
+      });
+      return;
+    }
     try {
       const res = await fetch("/api/admin/stay-purposes", {
         method: "POST",
@@ -310,7 +322,15 @@ export default function AdminDashboard() {
         setNewPurpose("");
       } else {
         const data = await res.json();
-        alert(data.error || "Failed");
+        setConfirmConfig({
+          isOpen: true,
+          title: "Action Failed",
+          message: data.error || "Failed to create purpose",
+          confirmText: "Close",
+          cancelText: null,
+          isDestructive: true,
+          onConfirm: () => {}
+        });
       }
     } catch (err) { console.error(err); }
   };
@@ -332,6 +352,19 @@ export default function AdminDashboard() {
   };
 
   const handleCreateLocation = async (type: string, payload: any, resetCb: () => void) => {
+    if (type === "COUNTRY" && !payload.name?.trim()) {
+      setConfirmConfig({ isOpen: true, title: "Input Required", message: "Please enter a country name.", confirmText: "OK", cancelText: null, isDestructive: false, onConfirm: () => {} });
+      return;
+    }
+    if (type === "DISTRICT" && !payload.name?.trim()) {
+      setConfirmConfig({ isOpen: true, title: "Input Required", message: "Please enter a district/state name.", confirmText: "OK", cancelText: null, isDestructive: false, onConfirm: () => {} });
+      return;
+    }
+    if (type === "CITY" && !payload.name?.trim()) {
+      setConfirmConfig({ isOpen: true, title: "Input Required", message: "Please enter a city name.", confirmText: "OK", cancelText: null, isDestructive: false, onConfirm: () => {} });
+      return;
+    }
+
     try {
       const res = await fetch("/api/admin/locations", {
         method: "POST",
@@ -343,7 +376,15 @@ export default function AdminDashboard() {
         resetCb();
       } else {
         const data = await res.json();
-        alert(data.error || "Failed to create location");
+        setConfirmConfig({
+          isOpen: true,
+          title: "Action Failed",
+          message: data.error || "Failed to create location",
+          confirmText: "Close",
+          cancelText: null,
+          isDestructive: true,
+          onConfirm: () => {}
+        });
       }
     } catch (err) {
       console.error(err);
@@ -369,6 +410,19 @@ export default function AdminDashboard() {
   };
 
   const handleCreateAmenity = async (type: string, name: string, resetCb: () => void) => {
+    if (!name.trim()) {
+      setConfirmConfig({
+        isOpen: true,
+        title: "Input Required",
+        message: `Please enter a name for the ${type.toLowerCase()} amenity.`,
+        confirmText: "Understood",
+        cancelText: null,
+        isDestructive: false,
+        onConfirm: () => {}
+      });
+      return;
+    }
+
     try {
       const res = await fetch("/api/admin/amenities", {
         method: "POST",
@@ -380,7 +434,15 @@ export default function AdminDashboard() {
         resetCb();
       } else {
         const data = await res.json();
-        alert(data.error || "Failed to create amenity");
+        setConfirmConfig({
+          isOpen: true,
+          title: "Action Failed",
+          message: data.error || "Failed to create amenity",
+          confirmText: "Close",
+          cancelText: null,
+          isDestructive: true,
+          onConfirm: () => {}
+        });
       }
     } catch (err) {
       console.error(err);
@@ -427,6 +489,7 @@ export default function AdminDashboard() {
         title={confirmConfig.title}
         message={confirmConfig.message}
         confirmText={confirmConfig.confirmText}
+        cancelText={confirmConfig.cancelText}
         isDestructive={confirmConfig.isDestructive}
       />
       <div className="container animate-fade-in" style={{ padding: "3rem 1rem" }}>
