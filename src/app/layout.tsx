@@ -9,6 +9,26 @@ import CountryFlag from "@/components/CountryFlag";
 import NavigationProgressBar from "@/components/NavigationProgressBar";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Suspense } from "react";
+import PwaRegistry from "@/components/PwaRegistry";
+import type { Metadata, Viewport } from "next";
+
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
+};
+
+export const metadata: Metadata = {
+  title: "Hourlyplace",
+  description: "Book hotel rooms by the hour",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Hourlyplace",
+  },
+  icons: {
+    apple: "/icon-192x192.png",
+  },
+};
 
 export default async function RootLayout({
   children,
@@ -41,6 +61,7 @@ export default async function RootLayout({
         />
       </head>
       <body>
+        <PwaRegistry />
         <Suspense fallback={null}>
           <NavigationProgressBar />
         </Suspense>
