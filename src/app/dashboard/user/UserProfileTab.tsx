@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import PushNotificationToggle from "../../../components/PushNotificationToggle";
 
 export default function UserProfileTab({
   profileData,
@@ -147,6 +148,14 @@ export default function UserProfileTab({
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Notifications Section */}
+          <div style={{ backgroundColor: "var(--card)", padding: "2rem", borderRadius: "var(--radius)", border: "1px solid var(--border)" }}>
+            <h3 style={{ marginTop: 0, marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              🔔 Notifications
+            </h3>
+            <PushNotificationToggle userId={profileData.id} />
           </div>
         </div>
       ) : (
