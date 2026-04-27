@@ -17,8 +17,31 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Hourlyplace",
-  description: "Book hotel rooms by the hour",
+  title: "Hourlyplace | Flexible Short-Term Stays & Hourly Rooms",
+  description: "Book flexible short-term stays, hourly rooms, and premium accommodations with Hourlyplace. Perfect for layovers, meetings, or a quick rest.",
+  keywords: "hourly rooms, short-term stays, day use hotels, micro-stays, hourly hotel booking, transit hotel",
+  openGraph: {
+    title: "Hourlyplace | Book Hotels by the Hour",
+    description: "Discover and book premium hotel rooms by the hour. Pay only for the time you need.",
+    url: "https://hourlyplace.com",
+    siteName: "Hourlyplace",
+    images: [
+      {
+        url: "/icon-512x512.png",
+        width: 512,
+        height: 512,
+        alt: "Hourlyplace Logo",
+      },
+    ],
+    locale: "en_US",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Hourlyplace | Flexible Short-Term Stays",
+    description: "Book flexible short-term stays, hourly rooms, and premium accommodations.",
+    images: ["/icon-512x512.png"],
+  },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -26,6 +49,8 @@ export const metadata: Metadata = {
     title: "Hourlyplace",
   },
   icons: {
+    icon: "/icon-192x192.png",
+    shortcut: "/icon-192x192.png",
     apple: "/icon-192x192.png",
   },
 };
