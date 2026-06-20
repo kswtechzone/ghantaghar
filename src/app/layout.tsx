@@ -10,6 +10,7 @@ import NavigationProgressBar from "@/components/NavigationProgressBar";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Suspense } from "react";
 import PwaRegistry from "@/components/PwaRegistry";
+import MobileBottomNav from "@/components/MobileBottomNav";
 import type { Metadata, Viewport } from "next";
 
 export const viewport: Viewport = {
@@ -138,11 +139,12 @@ export default async function RootLayout({
           </div>
         </header>
 
-        <main style={{ minHeight: "calc(100vh - 100px - 200px)" }}>
+        <main style={{ minHeight: "calc(100vh - 100px - 200px)" }} className="main-content">
           {children}
         </main>
 
         <Footer userRole={user?.role} />
+        <MobileBottomNav user={user} />
       </body>
     </html>
   );

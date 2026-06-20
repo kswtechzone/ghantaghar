@@ -1,29 +1,31 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-// Using the edge runtime compatible JWT decoding logic here might be better 
-// but for simplicity in Next.js Middleware we typically rely on `jose`
-// because `jsonwebtoken` node modules can't run on the Edge runtime.
-// Let's implement a naive but effective middleware that redirects 
-// people without an auth_token cookie to login. Role checks can be done inside the Server Components or API Routes.
+function log(level: string, msg: string, data?: Record<string, string>) {
+  if (process.env.NODE_ENV !== "production") {
+    const prefix = data ? Object.entries(data).map(([k, v]) => `${k}=${v}`).join(" ") : "";
+    console[level === "error" ? "error" : "log"](`[proxy] ${msg}${prefix ? ` (${prefix})` : ""}`);
+  }
+}
 
 export function proxy(request: NextRequest) {
   const token = request.cookies.get("auth_token")?.value;
   const path = request.nextUrl.pathname;
 
-  // Protect Dashboard routes
   if (path.startsWith("/dashboard")) {
     if (!token) {
+      log("info", "Redirecting unauthenticated user", { from: path, to: "/login" });
       return NextResponse.redirect(new URL("/login", request.url));
     }
+    log("info", "Dashboard access granted", { path });
   }
 
-  // Same for admin routes
   if (path.startsWith("/admin")) {
     if (!token) {
+      log("info", "Redirecting unauthenticated user", { from: path, to: "/login" });
       return NextResponse.redirect(new URL("/login", request.url));
     }
-    // We will verify ADMIN role specifically within the /admin server components
+    log("info", "Admin access granted", { path });
   }
 
   return NextResponse.next();

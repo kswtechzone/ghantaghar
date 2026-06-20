@@ -1,12 +1,14 @@
 import { PrismaClient } from "@prisma/client";
+import logger from "./logger";
 
 const globalForPrisma = global as unknown as { prisma: PrismaClient };
 
 const prismaClientSingleton = () => {
-  if (process.env.NODE_ENV !== "production") {
-    console.log("🛠️ Initializing new PrismaClient instance...");
-  }
-  return new PrismaClient();
+  logger.info("Initializing PrismaClient...");
+
+  return new PrismaClient({
+    log: process.env.NODE_ENV !== "production" ? ["warn", "error"] : ["error"],
+  });
 };
 
 export const prisma =

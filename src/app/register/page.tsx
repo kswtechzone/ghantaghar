@@ -1,90 +1,48 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react"
-import { validatePassword } from "@/lib/validation";
 
 function RegisterForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const initialRole = searchParams.get("role") || "USER";
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [phone, setPhone] = useState("");
   const [phoneCode, setPhoneCode] = useState("+977");
   const [role, setRole] = useState(initialRole);
   const [error, setError] = useState("");
-  const [showPasswordRules, setShowPasswordRules] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  // Real-time password validation
-  const passwordValidation = useMemo(() => validatePassword(password), [password]);
-
-  const passwordsMatch = password === confirmPassword;
-  const canSubmit = passwordValidation.isValid && confirmPassword.length > 0 && passwordsMatch && phone.trim().length > 0 && phoneCode.length > 0;
-
-  const passwordRules = [
-    { label: "At least 8 characters", met: password.length >= 8 },
-    { label: "One uppercase letter (A-Z)", met: /[A-Z]/.test(password) },
-    { label: "One lowercase letter (a-z)", met: /[a-z]/.test(password) },
-    { label: "One number (0-9)", met: /[0-9]/.test(password) },
-    { label: "One symbol (!@#$%^&* etc)", met: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/.test(password) },
-  ];
-
-  const strengthColor = passwordValidation.strength === "strong"
-    ? "var(--success)"
-    : passwordValidation.strength === "fair"
-    ? "#f59e0b"
-    : "var(--destructive)";
-
-  const strengthLabel = passwordValidation.strength === "strong"
-    ? "Strong"
-    : passwordValidation.strength === "fair"
-    ? "Fair"
-    : "Weak";
+  const canSubmit = name.trim().length > 0 && phone.trim().length > 0 && phoneCode.length > 0;
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setLoading(true);
 
-    // Client-side validation before hitting API
-    if (!passwordValidation.isValid) {
-      setError("Password does not meet the required criteria.");
-      return;
-    }
-
-    if (!passwordsMatch) {
-      setError("Passwords do not match.");
-      return;
-    }
-
-      try {
-        const res = await fetch("/api/auth/register", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ 
-            name, email, password, phone, phoneCode, role
-          }),
-        });
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, phone, phoneCode, role }),
+      });
 
       if (!res.ok) {
         const body = await res.json();
         throw new Error(body.error || "Registration failed");
       }
 
-      const { user } = await res.json();
-      // Force a hard navigation so the Root Layout Server Component securely picks up the new auth cookie
-      if (user.role === "ADMIN" || user.role === "SUPER_ADMIN") window.location.href = "/admin/dashboard";
-      else if (user.role === "VENDOR") window.location.href = "/dashboard/vendor";
-      else window.location.href = "/dashboard/user";
-      
+      setLoading(true);
+      await new Promise((r) => setTimeout(r, 2000));
+      const emailParam = encodeURIComponent(email);
+      window.location.href = `/verify-email?email=${emailParam}`;
     } catch (err: any) {
       setError(err.message);
+      setLoading(false);
     }
   };
 
@@ -186,89 +144,20 @@ function RegisterForm() {
                 />
               </div>
             </div>
-
-            <div style={{ gridColumn: "span 2", marginTop: "1rem" }}>
-              <h3 style={{ fontSize: "1.1rem", fontWeight: 700, margin: "0 0 0.5rem 0", color: "var(--primary)" }}>Security</h3>
-              <div style={{ borderTop: "1px solid var(--border)", marginBottom: "0.5rem" }}></div>
-            </div>
-
-            <div style={{ gridColumn: "span 2" }}>
-              <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "600" }}>Password</label>
-              <div style={{ position: "relative" }}>
-                <input 
-                  type={showPassword ? "text" : "password"}
-                  className="input" 
-                  required 
-                  value={password} 
-                  onChange={(e) => setPassword(e.target.value)} 
-                  onFocus={() => setShowPasswordRules(true)}
-                  maxLength={128}
-                  autoComplete="new-password"
-                  style={{ paddingRight: "2.75rem" }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  style={{
-                    position: "absolute",
-                    right: "0.75rem",
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    fontSize: "1.1rem",
-                    padding: "0.25rem",
-                    display: "flex",
-                    alignItems: "center"
-                  }}
-                >
-                  {showPassword ? "🙈" : "👁️"}
-                </button>
-              </div>
-
-              {password.length > 0 && (
-                <div style={{ marginTop: "0.75rem" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
-                    <div style={{ flex: 1, height: "4px", borderRadius: "2px", backgroundColor: "var(--border)", overflow: "hidden" }}>
-                      <div style={{
-                        width: passwordValidation.strength === "strong" ? "100%" : passwordValidation.strength === "fair" ? "66%" : `${Math.min(passwordRules.filter(r => r.met).length / passwordRules.length * 100, 33)}%`,
-                        height: "100%",
-                        backgroundColor: strengthColor,
-                        borderRadius: "2px",
-                        transition: "width 0.3s ease"
-                      }} />
-                    </div>
-                    <span style={{ fontSize: "0.7rem", fontWeight: "bold", color: strengthColor }}>{strengthLabel}</span>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div style={{ gridColumn: "span 2" }}>
-              <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "600" }}>Confirm Password</label>
-              <input 
-                type={showPassword ? "text" : "password"}
-                className="input" 
-                required 
-                value={confirmPassword} 
-                onChange={(e) => setConfirmPassword(e.target.value)} 
-                maxLength={128}
-                autoComplete="new-password"
-              />
-              {confirmPassword.length > 0 && !passwordsMatch && (
-                <p style={{ color: "var(--destructive)", fontSize: "0.8rem", marginTop: "0.4rem" }}>⚠️ Passwords do not match</p>
-              )}
-            </div>
           </div>
 
           <button 
             type="submit" 
             className="btn btn-primary" 
-            style={{ width: "100%", marginTop: "1.5rem", padding: "1.125rem", fontSize: "1.1rem", fontWeight: 700, borderRadius: "1rem" }}
-            disabled={!canSubmit}
+            style={{ width: "100%", marginTop: "1rem", padding: "1.125rem", fontSize: "1.1rem", fontWeight: 700, borderRadius: "1rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
+            disabled={!canSubmit || loading}
           >
-            Create My Account
+            {loading ? (
+              <>
+                <span style={{ display: "inline-block", width: "1.1rem", height: "1.1rem", border: "2px solid currentColor", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 0.6s linear infinite" }} />
+                Sending code...
+              </>
+            ) : "Create My Account"}
           </button>
         </form>
 

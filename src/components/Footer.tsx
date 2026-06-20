@@ -33,7 +33,7 @@ export default function Footer({ userRole }: { userRole?: string }) {
             Contact Us
           </Link>
           {!userRole || userRole === "USER" ? (
-            <Link href="/#login" style={{ color: "var(--foreground)", textDecoration: "none", fontWeight: 500 }}>
+            <Link href="/register" style={{ color: "var(--foreground)", textDecoration: "none", fontWeight: 500 }}>
               Become a Vendor
             </Link>
           ) : null}

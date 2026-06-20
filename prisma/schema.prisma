@@ -4,7 +4,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -14,10 +14,11 @@ model User {
   email           String         @unique
   phone           String
   phoneCode       String         @default("+977")
-  passwordHash    String
+  passwordHash    String?
   role            String         @default("USER")
   isVerified      Boolean        @default(false)
-  address         String?        @db.Text
+  emailVerified   Boolean        @default(false)
+  address         String?        
   city            String?
   district        String?
   state           String?
@@ -25,7 +26,7 @@ model User {
   country         String?
   dateOfBirth     DateTime?
   createdAt       DateTime       @default(now())
-  image           String?        @db.Text
+  image           String?        
   lastCountryCode String?
   blogs           Blog[]
   bookings        Booking[]
@@ -40,7 +41,7 @@ model User {
 model PushSubscription {
   id        String   @id @default(uuid())
   userId    String
-  endpoint  String   @db.Text
+  endpoint  String   
   p256dh    String
   auth      String
   createdAt DateTime @default(now())
@@ -51,7 +52,7 @@ model UserDocument {
   id                 String   @id @default(uuid())
   userId             String
   documentType       String
-  documentUrl        String   @db.Text
+  documentUrl        String   
   verificationStatus String   @default("PENDING")
   uploadedAt         DateTime @default(now())
   user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -61,14 +62,14 @@ model Vendor {
   id              String    @id @default(uuid())
   userId          String    @unique
   businessName    String
-  address         String?   @db.Text
+  address         String?   
   city            String?
   district        String?
   state           String?
   zipCode         String?
   country         String?
   approvalStatus  String    @default("PENDING")
-  adminFeedback   String?   @db.Text
+  adminFeedback   String?   
   deletionRequest Boolean   @default(false)
   isArchived      Boolean   @default(false)
   archivedAt      DateTime?
@@ -88,10 +89,10 @@ model Hotel {
   city            String?
   street          String?
   zipCode         String?
-  coverImage      String?               @db.Text
-  registrationDoc String?               @db.Text
-  googleMapsLink  String?               @db.Text
-  description     String                @db.Text
+  coverImage      String?               
+  registrationDoc String?               
+  googleMapsLink  String?               
+  description     String                
   status          String                @default("PENDING")
   createdAt       DateTime              @default(now())
   favorites       Favorite[]
@@ -108,7 +109,7 @@ model Room {
   hotelId        String
   title          String
   category       String
-  description    String               @db.Text
+  description    String               
   isVisible      Boolean              @default(true)
   stayType       String               @default("SHORT") // "SHORT" or "LONG"
   quantity       Int                  @default(1)
@@ -174,7 +175,7 @@ model DynamicPricing {
   price6hr    Float?
   price12hr   Float?
   price24hr   Float?
-  description String? @db.Text
+  description String? 
   room        Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
 
   @@unique([roomId, date])
@@ -184,14 +185,14 @@ model DynamicPricing {
 model RoomImage {
   id       String @id @default(uuid())
   roomId   String
-  imageUrl String @db.Text
+  imageUrl String 
   room     Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
 }
 
 model HotelImage {
   id       String @id @default(uuid())
   hotelId  String
-  imageUrl String @db.Text
+  imageUrl String 
   hotel    Hotel  @relation(fields: [hotelId], references: [id], onDelete: Cascade)
 }
 
@@ -206,13 +207,13 @@ model Booking {
   numChildren     Int          @default(0)
   purposeId       String?
   status          String       @default("PENDING")
-  rejectionReason String?      @db.Text
+  rejectionReason String?      
   paymentStatus   String       @default("UNPAID")
   paymentMethod   String?
   transactionId   String?
   checkedInAt     DateTime?
   checkedOutAt    DateTime?
-  attachedDocument String?      @db.Text
+  attachedDocument String?      
   createdAt       DateTime     @default(now())
   purpose         StayPurpose? @relation(fields: [purposeId], references: [id])
   room            Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
@@ -225,7 +226,7 @@ model Review {
   hotelId   String
   roomId    String?
   rating    Int
-  comment   String?  @db.Text
+  comment   String?  
   createdAt DateTime @default(now())
   room      Room?    @relation(fields: [roomId], references: [id])
   hotel     Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
@@ -246,10 +247,10 @@ model Notification {
   id        String   @id @default(uuid())
   userId    String
   title     String
-  message   String   @db.Text
+  message   String   
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
-  link      String?  @db.Text
+  link      String?  
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
@@ -283,7 +284,7 @@ model Blog {
   authorId  String
   vendorId  String?
   title     String
-  content   String      @db.LongText
+  content   String      
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
   vendor    Vendor?     @relation(fields: [vendorId], references: [id])
@@ -294,8 +295,20 @@ model Blog {
 model BlogImage {
   id       String @id @default(uuid())
   blogId   String
-  imageUrl String @db.Text
+  imageUrl String 
   blog     Blog   @relation(fields: [blogId], references: [id], onDelete: Cascade)
+}
+
+model EmailVerification {
+  id        String    @id @default(uuid())
+  email     String
+  code      String
+  type      String    // "REGISTRATION" | "PASSWORD_CHANGE"
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email, type])
 }
 
 model StayPurpose {

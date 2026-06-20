@@ -1,0 +1,7 @@
+onlyBuiltDependencies:
+  - bcrypt
+  - sharp
+  - '@prisma/client'
+  - '@prisma/engines'
+  - prisma
+  - unrs-resolver

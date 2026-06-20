@@ -47,7 +47,7 @@ export default function ContactPage() {
             </p>
             <p style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1rem" }}>
               <span style={{ fontSize: "1.5rem" }}>✉️</span>
-              <a href="mailto:kswtechzone@gmail.com" style={{ color: "inherit", textDecoration: "underline" }}>kswtechzone@gmail.com</a>
+              <a href="mailto:hourlyplace@gmail.com" style={{ color: "inherit", textDecoration: "underline" }}>hourlyplace@gmail.com</a>
             </p>
           </div>
 

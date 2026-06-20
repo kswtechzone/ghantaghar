@@ -25,20 +25,9 @@ export default function CountryFlag({ countryCode }: { countryCode?: string }) {
       .then(data => {
         if (data.country_code && data.country_code !== "NP") {
           setFlag(getFlagEmoji(data.country_code));
-        } else if (data.country_code === "NP") {
-          // If server says NP (fallback for local), try client-side for better accuracy on localhost
-          fetch("https://ipapi.co/json/")
-            .then(res => res.json())
-            .then(clientData => {
-              if (clientData.country_code) {
-                setFlag(getFlagEmoji(clientData.country_code));
-              }
-            }).catch(() => {
-              setFlag(getFlagEmoji("NP"));
-            });
         }
       })
-      .catch(_err => {
+      .catch(() => {
         setFlag(getFlagEmoji("NP"));
       });
   }, [countryCode]);
