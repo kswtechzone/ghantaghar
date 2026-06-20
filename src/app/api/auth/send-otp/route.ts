@@ -37,8 +37,8 @@ export const POST = withErrorHandler(async (req: Request) => {
 
   const mailResult = await sendMail({
     to: email,
-    subject: "Your Login Code - Hourlyplace",
-    text: `Hello ${user.name},\n\nYour login verification code is: ${code}\n\nThis code will expire in 15 minutes.\n\nIf you did not request this, please ignore this email.\n\nThank you,\nHourlyplace Team`,
+    subject: "Your Login Code - Ghantaghar",
+    text: `Hello ${user.name},\n\nYour login verification code is: ${code}\n\nThis code will expire in 15 minutes.\n\nIf you did not request this, please ignore this email.\n\nThank you,\nGhantaghar Team`,
     html: `
       <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
         <h2 style="color: #333;">Login Verification</h2>
@@ -50,7 +50,7 @@ export const POST = withErrorHandler(async (req: Request) => {
         <p>This code will expire in <strong>15 minutes</strong>.</p>
         <p>If you did not request this, please ignore this email.</p>
         <hr style="border: none; border-top: 1px solid #eee;">
-        <p style="font-size: 0.8rem; color: #777;">&copy; ${new Date().getFullYear()} Hourlyplace. All rights reserved.</p>
+        <p style="font-size: 0.8rem; color: #777;">&copy; ${new Date().getFullYear()} Ghantaghar. All rights reserved.</p>
       </div>
     `,
   });

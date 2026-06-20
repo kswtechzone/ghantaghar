@@ -1,4 +1,4 @@
-# Hourlyplace — Documentation
+# Ghantaghar — Documentation
 
 A full-stack hotel booking platform for **short-term (hourly) and long-term room stays**, featuring vendor management, admin controls, PWA support, and push notifications.
 
@@ -357,7 +357,7 @@ SMTP_HOST="smtp.gmail.com"
 SMTP_PORT=587
 SMTP_USER="your-email@gmail.com"
 SMTP_PASS="your-app-password"
-SMTP_FROM="Hourlyplace <noreply@hourlyplace.com>"
+SMTP_FROM="Ghantaghar <noreply@hourlyplace.com>"
 
 # JWT
 JWT_SECRET="your-secure-random-secret-here"

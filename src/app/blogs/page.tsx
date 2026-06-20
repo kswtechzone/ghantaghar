@@ -41,7 +41,7 @@ async function BlogsList() {
                 <div style={{ padding: "2rem" }}>
                   <h2 style={{ margin: "0 0 1rem 0", fontSize: "1.75rem", color: "var(--primary)" }}>{blog.title}</h2>
                   <div style={{ display: "flex", gap: "1rem", color: "var(--secondary-foreground)", fontSize: "0.875rem", marginBottom: "1.5rem" }}>
-                    <span>By: {blog.vendor?.businessName || blog.author?.name || "Hourlyplace Staff"}</span>
+                    <span>By: {blog.vendor?.businessName || blog.author?.name || "Ghantaghar Staff"}</span>
                     <span>•</span>
                     <span>{new Date(blog.createdAt).toLocaleDateString()}</span>
                   </div>
@@ -65,7 +65,7 @@ export default function BlogsPage() {
   return (
     <div className="container animate-fade-in" style={{ padding: "4rem 1rem" }}>
       <div style={{ textAlign: "center", marginBottom: "4rem" }}>
-        <h1 style={{ fontSize: "3rem", marginBottom: "1rem" }}>Hourlyplace Blog</h1>
+        <h1 style={{ fontSize: "3rem", marginBottom: "1rem" }}>Ghantaghar Blog</h1>
         <p style={{ color: "var(--secondary-foreground)", fontSize: "1.2rem", maxWidth: "600px", margin: "0 auto" }}>
           Discover the latest stories, tips, and insights from our community of hosts and travelers.
         </p>

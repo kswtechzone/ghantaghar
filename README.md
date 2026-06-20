@@ -1,4 +1,4 @@
-# Hourlyplace
+# Ghantaghar
 
 Hotel booking platform for short-term (hourly) and long-term room stays. Built with Next.js 16, PostgreSQL, and TypeScript.
 

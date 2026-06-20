@@ -1,11 +1,11 @@
 {
-  "name": "hourlyplace",
+  "name": "ghantaghar",
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@11.5.0",
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "next build",
     "export": "next export",
     "start": "next start",
     "lint": "eslint",

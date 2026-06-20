@@ -1,8 +1,8 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Account Settings | Hourlyplace",
-  description: "Manage your Hourlyplace profile, profile picture, and business information.",
+  title: "Account Settings | Ghantaghar",
+  description: "Manage your Ghantaghar profile, profile picture, and business information.",
 };
 
 export default function ProfileLayout({

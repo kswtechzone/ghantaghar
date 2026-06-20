@@ -70,11 +70,11 @@ export const POST = withErrorHandler(async (req: Request) => {
 
   const mailResult = await sendMail({
     to: email,
-    subject: "Verify Your Email - Hourlyplace",
-    text: `Hello ${name},\n\nThank you for registering with Hourlyplace!\n\nYour verification code is: ${code}\n\nThis code will expire in 15 minutes.\n\nPlease enter this code to verify your email address and activate your account.\n\nThank you,\nHourlyplace Team`,
+    subject: "Verify Your Email - Ghantaghar",
+    text: `Hello ${name},\n\nThank you for registering with Ghantaghar!\n\nYour verification code is: ${code}\n\nThis code will expire in 15 minutes.\n\nPlease enter this code to verify your email address and activate your account.\n\nThank you,\nGhantaghar Team`,
     html: `
       <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
-        <h2 style="color: #333;">Welcome to Hourlyplace!</h2>
+        <h2 style="color: #333;">Welcome to Ghantaghar!</h2>
         <p>Hello <strong>${name}</strong>,</p>
         <p>Thank you for registering${user.role === "VENDOR" ? " as a vendor" : ""}. Please use the verification code below to activate your account:</p>
         <div style="background: #f4f4f4; padding: 15px; border-radius: 5px; text-align: center; font-size: 2rem; font-weight: bold; letter-spacing: 8px; margin: 20px 0;">
@@ -83,7 +83,7 @@ export const POST = withErrorHandler(async (req: Request) => {
         <p>This code will expire in <strong>15 minutes</strong>.</p>
         <p>If you did not create an account, please ignore this email.</p>
         <hr style="border: none; border-top: 1px solid #eee;">
-        <p style="font-size: 0.8rem; color: #777;">&copy; ${new Date().getFullYear()} Hourlyplace. All rights reserved.</p>
+        <p style="font-size: 0.8rem; color: #777;">&copy; ${new Date().getFullYear()} Ghantaghar. All rights reserved.</p>
       </div>
     `,
   });

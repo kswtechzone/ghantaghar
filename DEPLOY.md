@@ -1,4 +1,4 @@
-# Deployment Guide — Hourlyplace
+# Deployment Guide — Ghantaghar
 
 Target: **VPS** (Ubuntu 22.04+) · **PM2** · **Nginx** · **No Docker**
 
@@ -69,7 +69,7 @@ SMTP_HOST="smtp.gmail.com"
 SMTP_PORT=587
 SMTP_USER="hourlyplace@gmail.com"
 SMTP_PASS="your-app-password"
-SMTP_FROM="Hourlyplace <hourlyplace@gmail.com>"
+SMTP_FROM="Ghantaghar <hourlyplace@gmail.com>"
 
 # JWT
 JWT_SECRET="generate-a-random-64-char-string"

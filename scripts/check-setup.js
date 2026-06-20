@@ -31,9 +31,12 @@ async function checkSetup() {
     await prisma.$connect();
     log('Database connection successful.');
     
-    // Quick check on User count
-    const userCount = await prisma.user.count();
-    log(`Current user count in database: ${userCount}`);
+    try {
+      const userCount = await prisma.user.count();
+      log(`Current user count in database: ${userCount}`);
+    } catch {
+      log('User table not yet created (run prisma db push first).');
+    }
     
   } catch (err) {
     log(`Database connection FAILED: ${err.message}`, 'ERROR');

@@ -32,7 +32,7 @@ export default async function BlogDetailsPage({ params }: { params: Promise<{ id
           </div>
           <div>
             <div style={{ fontWeight: 600, color: "var(--foreground)" }}>
-              {blog.vendor?.businessName || blog.author?.name || "Hourlyplace Staff"}
+              {blog.vendor?.businessName || blog.author?.name || "Ghantaghar Staff"}
             </div>
             <div style={{ fontSize: "0.875rem" }}>
               Published {new Date(blog.createdAt).toLocaleDateString()}

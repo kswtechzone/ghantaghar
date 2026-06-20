@@ -17,21 +17,33 @@ export const viewport: Viewport = {
   themeColor: "#ffffff",
 };
 
+const siteUrl = "https://ghantaghar.org";
+
 export const metadata: Metadata = {
-  title: "Hourlyplace | Flexible Short-Term Stays & Hourly Rooms",
-  description: "Book flexible short-term stays, hourly rooms, and premium accommodations with Hourlyplace. Perfect for layovers, meetings, or a quick rest.",
-  keywords: "hourly rooms, short-term stays, day use hotels, micro-stays, hourly hotel booking, transit hotel",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Ghantaghar | Nepal's #1 Hourly Hotel & Short-Term Stay Platform",
+    template: "%s | Ghantaghar",
+  },
+  description:
+    "Ghantaghar is Nepal's first and most trusted platform for booking hourly hotels, short-term stays, and day-use rooms in Kathmandu and across Nepal. Pay only for the hours you need.",
+  keywords:
+    "hourly hotels, ghantaghar hotels, hourly stays, first hourly hotels in nepal, short-term stays, day use hotels, micro-stays, hourly hotel booking, transit hotel, hotel by the hour, pay by hour hotel, hourly rooms nepal, hotel near me hourly, hourly hotel kathmandu, short stay hotel, flex stay hotel, hourly accommodation",
+  alternates: {
+    canonical: siteUrl,
+  },
   openGraph: {
-    title: "Hourlyplace | Book Hotels by the Hour",
-    description: "Discover and book premium hotel rooms by the hour. Pay only for the time you need.",
-    url: "https://hourlyplace.com",
-    siteName: "Hourlyplace",
+    title: "Ghantaghar | Nepal's #1 Hourly Hotel Booking Platform",
+    description:
+      "Book hourly hotels, short-term stays, and day-use rooms in Kathmandu and across Nepal. Pay only for the time you need — flexible, affordable, and hassle-free.",
+    url: siteUrl,
+    siteName: "Ghantaghar",
     images: [
       {
         url: "/icon-512x512.png",
         width: 512,
         height: 512,
-        alt: "Hourlyplace Logo",
+        alt: "Ghantaghar - Nepal's Premier Hourly Hotel Booking Platform",
       },
     ],
     locale: "en_US",
@@ -39,20 +51,32 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Hourlyplace | Flexible Short-Term Stays",
-    description: "Book flexible short-term stays, hourly rooms, and premium accommodations.",
+    title: "Ghantaghar | Nepal's #1 Hourly Hotel Platform",
+    description:
+      "Book hourly hotels, short-term stays, and day-use rooms across Nepal. Pay only for the hours you need.",
     images: ["/icon-512x512.png"],
   },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Hourlyplace",
+    title: "Ghantaghar",
   },
   icons: {
     icon: "/icon-192x192.png",
     shortcut: "/icon-192x192.png",
     apple: "/icon-192x192.png",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
   },
 };
 
@@ -70,6 +94,53 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify([
+              {
+                "@context": "https://schema.org",
+                "@type": "Organization",
+                name: "Ghantaghar",
+                url: siteUrl,
+                logo: `${siteUrl}/icon-512x512.png`,
+                description:
+                  "Nepal's first and most trusted platform for booking hourly hotels, short-term stays, and day-use rooms.",
+                address: {
+                  "@type": "PostalAddress",
+                  addressLocality: "Kathmandu",
+                  addressCountry: "NP",
+                },
+                contactPoint: {
+                  "@type": "ContactPoint",
+                  telephone: "+977-9863198323",
+                  contactType: "customer service",
+                  email: "kswtechzone@gmail.com",
+                },
+                sameAs: [
+                  "https://kswtechzone.com",
+                  "https://sanjaykumarsingh.com.np",
+                ],
+              },
+              {
+                "@context": "https://schema.org",
+                "@type": "WebSite",
+                name: "Ghantaghar",
+                url: siteUrl,
+                description:
+                  "Book hourly hotels, short-term stays, and day-use rooms in Kathmandu and across Nepal.",
+                potentialAction: {
+                  "@type": "SearchAction",
+                  target: {
+                    "@type": "EntryPoint",
+                    urlTemplate: `${siteUrl}/search?q={search_term_string}`,
+                  },
+                  "query-input": "required name=search_term_string",
+                },
+              },
+            ]),
+          }}
+        />
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -109,8 +180,13 @@ export default async function RootLayout({
             paddingTop: "1rem",
             paddingBottom: "1rem"
           }}>
-            <Link href="/" style={{ fontSize: "1.5rem", fontWeight: "bold", color: "var(--primary-foreground)" }}>
-              Hourlyplace
+            <Link href="/" style={{ display: "flex", flexDirection: "column", lineHeight: 1.2, textDecoration: "none" }}>
+              <span style={{ fontSize: "1.5rem", fontWeight: "bold", color: "var(--primary-foreground)" }}>
+                Ghantaghar
+              </span>
+              <span style={{ fontSize: "0.65rem", color: "rgba(255,255,255,0.75)", fontWeight: 400, letterSpacing: "0.02em" }}>
+                Nepal&apos;s First Hourly Hotel Platform
+              </span>
             </Link>
             <nav style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
               <ThemeToggle />
